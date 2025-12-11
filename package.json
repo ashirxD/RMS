@@ -1,0 +1,13 @@
+{
+  "name": "rms",
+  "version": "1.0.0",
+  "description": "Restaurant Management System Desktop App",
+  "main": "main.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^39.2.6"
+  }
+}
