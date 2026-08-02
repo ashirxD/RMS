@@ -1,0 +1,24 @@
+{
+  "name": "@rms/shared-utils",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure, side-effect-free helpers shared across the Restaurant RMS platform.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf node_modules/.tmp"
+  },
+  "dependencies": {
+    "@rms/shared-types": "workspace:*",
+    "dayjs": "catalog:",
+    "uuid": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

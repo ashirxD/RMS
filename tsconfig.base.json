@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Restaurant RMS — shared compiler baseline",
+  "compilerOptions": {
+    /* Language & emit -----------------------------------------------------
+     * Every consumer of this code is a bundler (Vite / Rollup / esbuild), so
+     * TypeScript never emits. It exists purely as a correctness gate.
+     */
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+
+    /* Strictness ----------------------------------------------------------
+     * `strict` alone is not enough for a system that handles money. The extra
+     * flags below eliminate the classes of bug that survive `strict`.
+     */
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "useUnknownInCatchVariables": true,
+
+    /* Interop & hygiene */
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+
+    /* Diagnostics */
+    "pretty": true
+  }
+}

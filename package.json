@@ -1,0 +1,46 @@
+{
+  "name": "restaurant-rms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline-first Restaurant Management System — POS, receipt printing, and cloud synchronisation.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=20.19.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @rms/pos-desktop dev",
+    "build": "pnpm --filter @rms/pos-desktop build",
+    "preview": "pnpm --filter @rms/pos-desktop preview",
+    "package:win": "pnpm --filter @rms/pos-desktop package:win",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck",
+    "clean": "pnpm -r --parallel clean",
+    "clean:deps": "pnpm -r --parallel exec rm -rf node_modules && rm -rf node_modules"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "electron-winstaller",
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.3",
+    "globals": "^17.8.0",
+    "prettier": "^3.9.6",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.65.0"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  /*
+   * Renderer type-check.
+   *
+   * `types` omits `node` on purpose: `import fs from 'node:fs'` or
+   * `process.env` in a React component is a compile error. The renderer is a
+   * sandboxed browser context and the type system should model it as one.
+   *
+   * `exclude` keeps privileged code out of the renderer program. Combined with
+   * the ESLint import zones in `eslint.config.js`, a UI file cannot reach the
+   * database, a repository or a main-process service.
+   */
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "jsx": "react-jsx"
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": [
+    "src/electron/**",
+    "src/ipc/main/**",
+    "src/services/**/*.service.ts",
+    "src/repositories/**",
+    "src/database/**"
+  ]
+}

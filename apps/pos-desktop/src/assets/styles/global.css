@@ -1,0 +1,345 @@
+/*
+ * Application shell styling.
+ *
+ * Bootstrap supplies components; this file supplies layout and the design
+ * tokens that make the product look like one product. Tokens are CSS custom
+ * properties rather than hard-coded values so per-tenant branding (Sprint 4)
+ * becomes a matter of overriding a handful of variables at run time — no
+ * rebuild, no stylesheet fork per customer.
+ */
+
+:root {
+  /* Surfaces */
+  --rms-surface-base: #f1f5f9;
+  --rms-surface-raised: #ffffff;
+  --rms-surface-inverse: #0f172a;
+  --rms-surface-inverse-muted: #1e293b;
+
+  /* Text */
+  --rms-text-primary: #0f172a;
+  --rms-text-muted: #64748b;
+  --rms-text-inverse: #e2e8f0;
+  --rms-text-inverse-muted: #94a3b8;
+
+  /* Lines */
+  --rms-border: #e2e8f0;
+  --rms-border-inverse: #334155;
+
+  /* Shell metrics */
+  --rms-topbar-height: 56px;
+  --rms-sidebar-width: 232px;
+  --rms-radius: 10px;
+  --rms-space-sm: 0.5rem;
+  --rms-space-md: 1rem;
+  --rms-space-lg: 1.5rem;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--rms-surface-base);
+  color: var(--rms-text-primary);
+  /*
+   * A POS is operated at arm's length, often on a glossy screen under kitchen
+   * lighting. 16px is the smallest comfortable base size for that context.
+   */
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  /* Nothing in the UI is text the operator needs to copy; stray selection
+     during fast tapping only causes visual noise. */
+  user-select: none;
+  /* Suppress the elastic overscroll that makes a kiosk feel like a web page. */
+  overscroll-behavior: none;
+}
+
+/* Text that genuinely may need copying opts back in. */
+pre,
+code,
+.selectable {
+  user-select: text;
+}
+
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Application shell
+ *
+ * A fixed grid: only `.app-content` scrolls, so navigation can never be
+ * scrolled off-screen during service.
+ * ------------------------------------------------------------------------ */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--rms-sidebar-width) 1fr;
+  grid-template-rows: var(--rms-topbar-height) 1fr;
+  grid-template-areas:
+    'topbar topbar'
+    'sidebar content';
+  height: 100%;
+}
+
+.app-topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rms-space-md);
+  padding: 0 var(--rms-space-lg);
+  background-color: var(--rms-surface-inverse);
+  color: var(--rms-text-inverse);
+  border-bottom: 1px solid var(--rms-border-inverse);
+}
+
+.app-topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--rms-space-sm);
+  min-width: 0;
+}
+
+.app-topbar__title {
+  font-weight: 600;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-topbar__module {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.app-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--rms-space-md);
+}
+
+.app-topbar__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.85rem;
+  color: var(--rms-text-inverse-muted);
+  white-space: nowrap;
+}
+
+/* --- Sidebar ------------------------------------------------------------ */
+
+.app-sidebar {
+  grid-area: sidebar;
+  display: block;
+  padding: var(--rms-space-md) 0.75rem;
+  background-color: var(--rms-surface-inverse-muted);
+  border-right: 1px solid var(--rms-border-inverse);
+  overflow-y: auto;
+}
+
+.app-sidebar__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.app-sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  /* Generous vertical padding: these are touch targets, not mouse targets. */
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--rms-radius);
+  color: var(--rms-text-inverse-muted);
+  text-decoration: none;
+  font-weight: 500;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.app-sidebar__link:hover:not(.app-sidebar__link--disabled) {
+  background-color: rgb(255 255 255 / 8%);
+  color: var(--rms-text-inverse);
+}
+
+.app-sidebar__link--active {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.app-sidebar__link--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* --- Content ------------------------------------------------------------ */
+
+.app-content {
+  grid-area: content;
+  padding: var(--rms-space-lg);
+  overflow-y: auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--rms-space-md);
+  margin-bottom: var(--rms-space-lg);
+}
+
+.page-header__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.page-header__description {
+  margin: 0.25rem 0 0;
+  color: var(--rms-text-muted);
+  font-size: 0.925rem;
+}
+
+.page-header__actions {
+  display: flex;
+  gap: var(--rms-space-sm);
+  flex-shrink: 0;
+}
+
+/* --- Dashboard content -------------------------------------------------- */
+
+.runtime-table th {
+  width: 40%;
+  font-weight: 500;
+  color: var(--rms-text-muted);
+}
+
+.module-row {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+}
+
+.module-row__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--rms-radius);
+  background-color: var(--rms-surface-base);
+  color: #2563eb;
+}
+
+.module-row__body {
+  min-width: 0;
+}
+
+.module-row__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--rms-space-sm);
+}
+
+.module-row__summary {
+  margin: 0.15rem 0 0;
+  color: var(--rms-text-muted);
+  font-size: 0.875rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Authentication shell
+ * ------------------------------------------------------------------------ */
+
+.auth-shell {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--rms-space-lg);
+  background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+}
+
+.auth-shell__panel {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--rms-space-lg);
+  background-color: var(--rms-surface-raised);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgb(15 23 42 / 35%);
+}
+
+.auth-shell__header {
+  margin-bottom: var(--rms-space-lg);
+  text-align: center;
+}
+
+.auth-shell__brand {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.auth-shell__subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--rms-text-muted);
+  font-size: 0.925rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Full-screen messages (404, error boundary)
+ * ------------------------------------------------------------------------ */
+
+.centered-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rms-space-sm);
+  min-height: 100%;
+  padding: var(--rms-space-lg);
+  text-align: center;
+}
+
+.centered-message__code {
+  margin: 0;
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--rms-text-muted);
+}
+
+.centered-message__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.centered-message__body {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--rms-text-muted);
+}
+
+.centered-message__detail {
+  max-width: 60ch;
+  margin: var(--rms-space-sm) 0 var(--rms-space-md);
+  padding: 0.75rem 1rem;
+  background-color: var(--rms-surface-raised);
+  border: 1px solid var(--rms-border);
+  border-radius: var(--rms-radius);
+  font-size: 0.85rem;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,30 @@
+{
+  /*
+   * Main-process / privileged-side type-check.
+   *
+   * `lib` excludes DOM on purpose: referencing `window`, `document` or
+   * `localStorage` from a service, repository or IPC handler is a compile
+   * error, which is the mechanical half of "business logic never lives in the
+   * UI".
+   *
+   * `include` is the authoritative list of files that run with Node privileges.
+   * A file that is not listed here cannot be reached by the main process bundle
+   * without also being added, which makes privilege creep visible in review.
+   */
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node", "electron-vite/node"],
+    "jsx": "preserve"
+  },
+  "include": [
+    "src/electron/**/*.ts",
+    "src/ipc/main/**/*.ts",
+    "src/services/**/*.service.ts",
+    "src/repositories/**/*.ts",
+    "src/database/**/*.ts",
+    "src/types/env.d.ts",
+    "build-plugins/**/*.ts",
+    "electron.vite.config.ts"
+  ]
+}

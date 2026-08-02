@@ -1,0 +1,20 @@
+# Normalise line endings so Windows and CI agree on file contents.
+* text=auto eol=lf
+
+# Windows-only tooling that requires CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary
+*.exe binary
+*.node binary
+
+# Generated — collapse in diffs and reviews
+pnpm-lock.yaml linguist-generated=true -diff

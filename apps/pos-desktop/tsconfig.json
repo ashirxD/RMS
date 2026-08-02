@@ -1,0 +1,25 @@
+{
+  /*
+   * Editor-facing configuration.
+   *
+   * It deliberately spans both processes so that IDE navigation and
+   * autocomplete work across the whole app with a single project. Strict
+   * per-process separation (main must not see `DOM`, renderer must not see
+   * `@types/node`) is enforced by `tsconfig.node.json` and `tsconfig.web.json`,
+   * which is what `pnpm typecheck` and CI actually run.
+   *
+   * Path aliases are declared here once and consumed by every build target via
+   * `vite-tsconfig-paths`, so there is no second alias map to drift.
+   */
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client", "electron-vite/node"],
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "build-plugins/**/*.ts", "electron.vite.config.ts"]
+}
