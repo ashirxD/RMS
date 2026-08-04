@@ -1,3 +1,6 @@
+import { createDiagnosticsClient, type DiagnosticsClient } from './diagnostics/diagnostics.client';
+import { createMenuClient, type MenuClient } from './menu/menu.client';
+import { createSettingsClient, type SettingsClient } from './settings/settings.client';
 import { createSystemClient, type SystemClient } from './system/system.client';
 
 /**
@@ -9,12 +12,17 @@ import { createSystemClient, type SystemClient } from './system/system.client';
  */
 export interface AppServices {
   readonly system: SystemClient;
+  readonly settings: SettingsClient;
+  readonly menu: MenuClient;
+  readonly diagnostics: DiagnosticsClient;
 }
 
 export function createAppServices(): AppServices {
   return Object.freeze({
     system: createSystemClient(),
-    // Sprint 2: order: createOrderClient(),
-    // Sprint 3: printer: createPrinterClient(),
+    settings: createSettingsClient(),
+    menu: createMenuClient(),
+    diagnostics: createDiagnosticsClient(),
+    // Sprint 3: order: createOrderClient(), printer: createPrinterClient(),
   });
 }

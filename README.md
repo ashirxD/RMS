@@ -12,19 +12,22 @@ SQLite, with cloud synchronisation added later.
 
 ## Status
 
-**Sprint 1 — project foundation. Complete.**
+**Sprint 2 — local data foundation. Complete.**
 
-Sprint 1 delivers the application shell, the build pipeline and the
-architectural boundaries. It deliberately contains **no business logic**: no
-order management, no receipt printing, no SQLite queries, and no backend API.
-Those arrive in Sprints 2–4 on top of the structure established here.
+The application starts, opens SQLite, migrates, verifies, seeds when empty, and
+loads settings and menu before the window appears. There is still **no order
+taking and no printing** — those are Sprint 3.
 
-| Sprint | Scope                                                                                                                                   |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **1**  | Foundation: Electron + React + TypeScript + Vite, monorepo, tooling, typed IPC bridge, secure Electron configuration, application shell |
-| 2      | Order taking, SQLite persistence, repositories, settings                                                                                |
-| 3      | Receipt rendering and thermal printing                                                                                                  |
-| 4      | Cloud synchronisation and the multi-tenant backend                                                                                      |
+| Sprint | Scope                                                                                                                                   | State |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| **1**  | Foundation: Electron + React + TypeScript + Vite, monorepo, tooling, typed IPC bridge, secure Electron configuration, application shell | Done  |
+| **2**  | SQLite, migrations, repositories, domain layer, seeding, backup/restore, health checks, settings and menu screens                       | Done  |
+| 3      | Order engine, receipt rendering and thermal printing                                                                                    | Next  |
+| 4      | Cloud synchronisation and the multi-tenant backend                                                                                      | —     |
+
+Sprint 2's reasoning, including the seven blockers an adversarial design review
+caught before migration 0001 shipped, is in
+[docs/sprint-2-design.md](docs/sprint-2-design.md).
 
 ---
 

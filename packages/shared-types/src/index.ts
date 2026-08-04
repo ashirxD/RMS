@@ -15,9 +15,59 @@ export type { AppErrorCode } from './errors/error-codes';
 export { RUNTIME_ENVIRONMENTS } from './system/app-info';
 export type { AppInfo, RuntimeEnvironment, RuntimeVersions } from './system/app-info';
 
+export {
+  CURRENCY_EXPONENTS,
+  isSupportedCurrency,
+  RATE_SCALE_PPM,
+  SUPPORTED_CURRENCY_CODES,
+} from './money/money';
+export type { CurrencyCode, MoneyDto } from './money/money';
+
+export { UNITS_OF_MEASURE } from './menu/menu';
+export type {
+  CategoryDto,
+  CreateCategoryInput,
+  CreateMenuItemInput,
+  MenuDto,
+  MenuItemDto,
+  SetItemAvailabilityInput,
+  UnitOfMeasure,
+  UpdateCategoryInput,
+  UpdateMenuItemInput,
+} from './menu/menu';
+
+export { CHARGE_SCOPES } from './settings/settings';
+export type {
+  ChargeScope,
+  RestaurantSettingsDto,
+  ServiceChargeSettingDto,
+  SettingsSnapshotDto,
+  TaxSettingDto,
+  UpdateRestaurantSettingsInput,
+} from './settings/settings';
+
+export { BACKUP_REASONS, HEALTH_CHECK_IDS, HEALTH_STATUSES } from './database/database';
+export type {
+  AppliedMigrationDto,
+  BackupDto,
+  BackupListDto,
+  BackupReason,
+  DatabaseStatusDto,
+  HealthCheckId,
+  HealthCheckResultDto,
+  HealthStatus,
+  TableStatisticDto,
+} from './database/database';
+
 export { ALLOWED_IPC_CHANNELS, IPC_CHANNELS } from './ipc/channels';
 export type { IpcChannelName } from './ipc/channels';
 export type { IpcChannel, IpcContract, IpcRequest, IpcResponse } from './ipc/contract';
 export type { IpcResult } from './ipc/envelope';
 export { BRIDGE_NAMESPACE } from './ipc/bridge';
-export type { RmsBridge, SystemBridge } from './ipc/bridge';
+export type {
+  DatabaseBridge,
+  MenuBridge,
+  RmsBridge,
+  SettingsBridge,
+  SystemBridge,
+} from './ipc/bridge';

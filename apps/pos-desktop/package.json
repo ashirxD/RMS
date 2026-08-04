@@ -20,12 +20,15 @@
     "clean": "rm -rf out release node_modules/.tmp"
   },
   "//dependencies": "In Electron, `dependencies` are copied into the shipped app.asar and `devDependencies` are not. Because Vite bundles the renderer AND the main process, almost everything here is a BUILD-time dependency and belongs in devDependencies — leaving React, Bootstrap and react-icons in `dependencies` shipped ~115 MB of duplicate, never-loaded node_modules inside a 1.3 MB app. Put a package in `dependencies` only when it must be `require`d from disk at runtime and therefore cannot be bundled: native modules. Sprint 2 adds better-sqlite3 there, and `externalizeDepsPlugin` in electron.vite.config.ts will externalise it automatically.",
-  "dependencies": {},
+  "dependencies": {
+    "better-sqlite3": "^13.0.2"
+  },
   "//electron": "Pinned exactly, not ranged. The Electron version fixes the Chromium and Node ABI that better-sqlite3 will be rebuilt against in Sprint 2, so it must be identical on every developer machine and in the release pipeline. electron-builder also rejects a range outright, because it downloads platform binaries for one specific release.",
   "devDependencies": {
     "@rms/receipt-templates": "workspace:*",
     "@rms/shared-types": "workspace:*",
     "@rms/shared-utils": "workspace:*",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.15.30",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",

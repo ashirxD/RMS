@@ -1,3 +1,13 @@
+import type { BackupDto, BackupListDto, DatabaseStatusDto } from '../database/database';
+import type {
+  CreateCategoryInput,
+  CreateMenuItemInput,
+  MenuDto,
+  SetItemAvailabilityInput,
+  UpdateCategoryInput,
+  UpdateMenuItemInput,
+} from '../menu/menu';
+import type { SettingsSnapshotDto, UpdateRestaurantSettingsInput } from '../settings/settings';
 import type { AppInfo } from '../system/app-info';
 import type { IpcResult } from './envelope';
 
@@ -13,6 +23,29 @@ export interface SystemBridge {
   getAppInfo(): Promise<IpcResult<AppInfo>>;
 }
 
+export interface SettingsBridge {
+  getSnapshot(): Promise<IpcResult<SettingsSnapshotDto>>;
+  updateRestaurant(input: UpdateRestaurantSettingsInput): Promise<IpcResult<SettingsSnapshotDto>>;
+}
+
+export interface MenuBridge {
+  getMenu(): Promise<IpcResult<MenuDto>>;
+  createCategory(input: CreateCategoryInput): Promise<IpcResult<MenuDto>>;
+  updateCategory(input: UpdateCategoryInput): Promise<IpcResult<MenuDto>>;
+  deleteCategory(input: { readonly id: string }): Promise<IpcResult<MenuDto>>;
+  createItem(input: CreateMenuItemInput): Promise<IpcResult<MenuDto>>;
+  updateItem(input: UpdateMenuItemInput): Promise<IpcResult<MenuDto>>;
+  deleteItem(input: { readonly id: string }): Promise<IpcResult<MenuDto>>;
+  setItemAvailability(input: SetItemAvailabilityInput): Promise<IpcResult<MenuDto>>;
+}
+
+export interface DatabaseBridge {
+  getStatus(): Promise<IpcResult<DatabaseStatusDto>>;
+  runDeepCheck(): Promise<IpcResult<DatabaseStatusDto>>;
+  createBackup(): Promise<IpcResult<BackupDto>>;
+  listBackups(): Promise<IpcResult<BackupListDto>>;
+}
+
 /**
  * The complete surface exposed to the renderer through `contextBridge`.
  *
@@ -22,8 +55,12 @@ export interface SystemBridge {
  * every channel the main process registers. Enumerating methods keeps the
  * blast radius equal to exactly what the UI needs.
  *
- * Grouped by domain so it mirrors `src/services/`.
+ * Grouped by domain so it mirrors `src/services/`. Note there is no `migration`
+ * or `seed` group: those run at startup and are not renderer-reachable.
  */
 export interface RmsBridge {
   readonly system: SystemBridge;
+  readonly settings: SettingsBridge;
+  readonly menu: MenuBridge;
+  readonly database: DatabaseBridge;
 }

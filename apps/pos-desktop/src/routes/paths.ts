@@ -9,6 +9,9 @@ export const ROUTES = {
   ROOT: '/',
   LOGIN: '/login',
   DASHBOARD: '/dashboard',
+  SETTINGS: '/settings',
+  MENU: '/menu',
+  DATABASE: '/database',
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
@@ -22,5 +25,4 @@ export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
 export const PLANNED_ROUTES = {
   ORDERS: '/orders',
   RECEIPTS: '/receipts',
-  SETTINGS: '/settings',
 } as const;

@@ -8,7 +8,17 @@
  * Grouping convention:
  *   - `SYSTEM_*`      infrastructure and configuration
  *   - `IPC_*`         the process boundary itself
- *   - future sprints add `ORDER_*`, `PRINTER_*`, `SYNC_*`, `DB_*`
+ *   - `DB_*`          SQLite: opening, migrating, querying, backing up
+ *   - `DOMAIN_*`      a domain invariant was violated (value objects, models)
+ *   - `SETTINGS_*`    restaurant / tax / service-charge configuration
+ *   - `MENU_*`        categories and menu items
+ *   - future sprints add `ORDER_*`, `PRINTER_*`, `SYNC_*`
+ *
+ * A code's *message* is UI copy. It must never contain an interpolated
+ * filesystem path, SQL string, row value or driver message — `AppError`
+ * short-circuits the sanitiser in `toSerializedError`, so anything put in a
+ * message reaches the renderer verbatim and is rendered on the till. Attach the
+ * driver error as `options.cause` instead, which is never serialised.
  */
 export const APP_ERROR_CODES = {
   /** Fallback for anything that escaped typed handling. */
@@ -31,6 +41,92 @@ export const APP_ERROR_CODES = {
 
   /** A registered handler threw. The original error is logged, not returned. */
   IPC_HANDLER_FAILED: 'IPC_HANDLER_FAILED',
+
+  /* --- Database ---------------------------------------------------------- */
+
+  /** The database file could not be opened or created. */
+  DB_OPEN_FAILED: 'DB_OPEN_FAILED',
+
+  /** A required PRAGMA did not take effect. Neither pragma throws on failure. */
+  DB_PRAGMA_REJECTED: 'DB_PRAGMA_REJECTED',
+
+  /** `quick_check` / `integrity_check` reported damage. */
+  DB_CORRUPTED: 'DB_CORRUPTED',
+
+  /** Another process holds a lock and did not release it within the timeout. */
+  DB_LOCKED: 'DB_LOCKED',
+
+  /** The database or its directory is not writable. */
+  DB_READONLY: 'DB_READONLY',
+
+  /** The disk is full. */
+  DB_DISK_FULL: 'DB_DISK_FULL',
+
+  /** A migration failed. The transaction rolled back; the schema is unchanged. */
+  DB_MIGRATION_FAILED: 'DB_MIGRATION_FAILED',
+
+  /** A previous run of this exact migration already failed; refusing to retry. */
+  DB_MIGRATION_RETRY_BLOCKED: 'DB_MIGRATION_RETRY_BLOCKED',
+
+  /** The database was written by a newer build than the one running. */
+  DB_SCHEMA_VERSION_UNSUPPORTED: 'DB_SCHEMA_VERSION_UNSUPPORTED',
+
+  /** Expected tables or columns are missing — schema and code disagree. */
+  DB_SCHEMA_INVALID: 'DB_SCHEMA_INVALID',
+
+  /** A row failed its schema validation on the way out of SQLite. */
+  DB_ROW_INVALID: 'DB_ROW_INVALID',
+
+  /** A UNIQUE / CHECK / FOREIGN KEY constraint rejected a write. */
+  DB_CONSTRAINT_VIOLATION: 'DB_CONSTRAINT_VIOLATION',
+
+  /** A row that must exist was not found. */
+  DB_NOT_FOUND: 'DB_NOT_FOUND',
+
+  /** A write failed for a reason with no more specific code. */
+  DB_WRITE_FAILED: 'DB_WRITE_FAILED',
+
+  /** Creating or verifying a backup failed. */
+  DB_BACKUP_FAILED: 'DB_BACKUP_FAILED',
+
+  /** Restoring a backup failed. */
+  DB_RESTORE_FAILED: 'DB_RESTORE_FAILED',
+
+  /** Inserting the initial data set failed. */
+  DB_SEED_FAILED: 'DB_SEED_FAILED',
+
+  /* --- Domain ------------------------------------------------------------ */
+
+  /** A value object or model was constructed or combined illegally. */
+  DOMAIN_INVARIANT_VIOLATED: 'DOMAIN_INVARIANT_VIOLATED',
+
+  /** Arithmetic exceeded the exactly-representable integer range. */
+  DOMAIN_ARITHMETIC_OVERFLOW: 'DOMAIN_ARITHMETIC_OVERFLOW',
+
+  /** Two amounts in different currencies were combined. */
+  DOMAIN_CURRENCY_MISMATCH: 'DOMAIN_CURRENCY_MISMATCH',
+
+  /* --- Settings ---------------------------------------------------------- */
+
+  /** The restaurant settings row does not exist — the database is unseeded. */
+  SETTINGS_NOT_CONFIGURED: 'SETTINGS_NOT_CONFIGURED',
+
+  /** A settings update was rejected by a business rule. */
+  SETTINGS_INVALID: 'SETTINGS_INVALID',
+
+  /* --- Menu -------------------------------------------------------------- */
+
+  /** The requested category does not exist or is deleted. */
+  MENU_CATEGORY_NOT_FOUND: 'MENU_CATEGORY_NOT_FOUND',
+
+  /** The requested item does not exist or is deleted. */
+  MENU_ITEM_NOT_FOUND: 'MENU_ITEM_NOT_FOUND',
+
+  /** A menu change was rejected by a business rule. */
+  MENU_INVALID: 'MENU_INVALID',
+
+  /** Deleting a category that still has live items. */
+  MENU_CATEGORY_NOT_EMPTY: 'MENU_CATEGORY_NOT_EMPTY',
 } as const;
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES];

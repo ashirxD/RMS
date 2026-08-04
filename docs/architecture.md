@@ -251,13 +251,21 @@ components receive interfaces and never construct collaborators.
 
 ## 8. Validation at the boundaries
 
-TypeScript disappears at runtime. Zod guards the three places where untyped data
-enters the system:
+TypeScript disappears at runtime. Zod guards every place untyped data enters the
+system:
 
 1. **Environment variables**, at startup. A malformed value fails the launch
    with a precise message instead of surfacing as a 0% tax rate mid-service.
 2. **IPC payloads**, before any handler runs.
-3. **Backend responses** (Sprint 4).
+3. **SQLite rows**, on the way out of the database (added in Sprint 2).
+   `better-sqlite3` returns `unknown`, and with the `no-unsafe-*` lint family at
+   error level the only way a mapper compiles is a bare `as MenuItemRow`
+   assertion — an unchecked claim that the schema and the mapper still agree.
+   Rename a column in a later migration, forget the mapper, and
+   `Money.of(undefined)` puts a NaN price on a receipt while `tsc` stays happy.
+   Row schemas live in `src/database/rows.ts` and are parsed on every
+   startup-load path, so a divergence refuses the boot instead.
+4. **Backend responses** (Sprint 4).
 
 Configuration is validated once and frozen into an `AppConfig` that is injected
 everywhere; no module reads `process.env` on its own.

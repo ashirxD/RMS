@@ -4,9 +4,12 @@ import { AppLayout } from '@/layouts/AppLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { RootLayout } from '@/layouts/RootLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { DatabaseStatusPage } from '@/pages/DatabaseStatusPage';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { MenuManagementPage } from '@/pages/MenuManagementPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { RestaurantSettingsPage } from '@/pages/RestaurantSettingsPage';
 
 import { ROUTES } from './paths';
 
@@ -29,7 +32,12 @@ const routes: readonly RouteObject[] = [
       // repeated per route.
       {
         element: <AppLayout />,
-        children: [{ path: ROUTES.DASHBOARD, element: <DashboardPage /> }],
+        children: [
+          { path: ROUTES.DASHBOARD, element: <DashboardPage /> },
+          { path: ROUTES.SETTINGS, element: <RestaurantSettingsPage /> },
+          { path: ROUTES.MENU, element: <MenuManagementPage /> },
+          { path: ROUTES.DATABASE, element: <DatabaseStatusPage /> },
+        ],
       },
 
       { path: '*', element: <NotFoundPage /> },

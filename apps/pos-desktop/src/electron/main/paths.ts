@@ -1,5 +1,7 @@
 import { join } from 'node:path';
 
+import { app } from 'electron';
+
 /**
  * Filesystem layout of the built application, resolved relative to the compiled
  * main bundle.
@@ -21,4 +23,55 @@ export function resolvePreloadPath(): string {
 
 export function resolveRendererIndexPath(): string {
   return join(__dirname, '../renderer/index.html');
+}
+
+/**
+ * Where the SQLite database and its backups live.
+ *
+ * **Not** `app.getPath('userData')`, which resolves to `%APPDATA%` — the
+ * *Roaming* profile. Roaming profiles and OneDrive/folder redirection
+ * synchronise that directory, and syncing a live SQLite file is a well-known
+ * corruption source. Worse, on a redirected UNC path `PRAGMA journal_mode=WAL`
+ * silently returns `delete` rather than failing, because WAL needs a `-shm`
+ * shared-memory file that SMB cannot provide — so the app would run with every
+ * WAL assumption false and no error anywhere.
+ *
+ * `%LOCALAPPDATA%` is never roamed. `RMS_DATA_DIR` overrides it so a deployment
+ * can point at a dedicated drive or a machine-wide location.
+ */
+export function resolveDataDirectory(): string {
+  const override = process.env['RMS_DATA_DIR'];
+  if (override !== undefined && override.trim().length > 0) {
+    return override;
+  }
+
+  const localAppData = process.env['LOCALAPPDATA'];
+  if (process.platform === 'win32' && localAppData !== undefined && localAppData.length > 0) {
+    return join(localAppData, app.getName(), 'data');
+  }
+
+  return join(app.getPath('userData'), 'data');
+}
+
+export function resolveDatabasePath(): string {
+  return join(resolveDataDirectory(), 'rms.db');
+}
+
+export function resolveBackupDirectory(): string {
+  return join(resolveDataDirectory(), 'backups');
+}
+
+/**
+ * Marker recording that a migration attempt started.
+ *
+ * A sidecar FILE rather than a database row, deliberately: the whole point is
+ * to survive a state in which the database cannot be opened or trusted.
+ */
+export function resolveMigrationMarkerPath(): string {
+  return join(resolveDataDirectory(), 'migration-attempt.json');
+}
+
+/** Rotating diagnostic log. `app.getPath('logs')` is a per-user Electron path. */
+export function resolveLogDirectory(): string {
+  return app.getPath('logs');
 }

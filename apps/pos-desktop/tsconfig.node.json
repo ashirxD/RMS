@@ -23,6 +23,7 @@
     "src/services/**/*.service.ts",
     "src/repositories/**/*.ts",
     "src/database/**/*.ts",
+    "src/domain/**/*.ts",
     "src/types/env.d.ts",
     "build-plugins/**/*.ts",
     "electron.vite.config.ts"

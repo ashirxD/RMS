@@ -1,0 +1,104 @@
+import type { CurrencyCode } from '../money/money';
+
+/**
+ * Which order types a tax or charge applies to.
+ *
+ * Jurisdictions routinely tax eat-in and takeaway differently, and a service
+ * charge is normally dine-in only.
+ */
+export const CHARGE_SCOPES = {
+  ALL: 'all',
+  DINE_IN: 'dine_in',
+  TAKEAWAY: 'takeaway',
+  DELIVERY: 'delivery',
+} as const;
+
+export type ChargeScope = (typeof CHARGE_SCOPES)[keyof typeof CHARGE_SCOPES];
+
+/**
+ * Owner-facing business identity and trading configuration.
+ *
+ * Exactly one of these exists per installation, enforced by the schema.
+ * Distinct from `system_settings`, which is operational state the application
+ * manages rather than configuration an owner edits.
+ */
+export interface RestaurantSettingsDto {
+  readonly id: string;
+  readonly name: string;
+  readonly legalName: string | null;
+  readonly addressLine1: string | null;
+  readonly addressLine2: string | null;
+  readonly city: string | null;
+  readonly postalCode: string | null;
+  readonly countryCode: string | null;
+  readonly phone: string | null;
+  readonly email: string | null;
+  readonly taxRegistrationNumber: string | null;
+  /** The single currency this till trades in. Its exponent is derived. */
+  readonly currency: CurrencyCode;
+  /** BCP-47, for number and date presentation only. */
+  readonly locale: string;
+  /** IANA zone, for shift boundaries and reporting. */
+  readonly timezone: string;
+  readonly receiptHeader: string | null;
+  readonly receiptFooter: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface UpdateRestaurantSettingsInput {
+  readonly name: string;
+  readonly legalName: string | null;
+  readonly addressLine1: string | null;
+  readonly addressLine2: string | null;
+  readonly city: string | null;
+  readonly postalCode: string | null;
+  readonly countryCode: string | null;
+  readonly phone: string | null;
+  readonly email: string | null;
+  readonly taxRegistrationNumber: string | null;
+  readonly currency: CurrencyCode;
+  readonly locale: string;
+  readonly timezone: string;
+  readonly receiptHeader: string | null;
+  readonly receiptFooter: string | null;
+}
+
+export interface TaxSettingDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  /** Parts per million. 200_000 ppm = 20%. */
+  readonly ratePpm: number;
+  /** True when menu prices already include this tax. */
+  readonly isInclusive: boolean;
+  readonly scope: ChargeScope;
+  readonly isActive: boolean;
+  readonly sortOrder: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface ServiceChargeSettingDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  /** Parts per million of the order subtotal. */
+  readonly ratePpm: number;
+  readonly scope: ChargeScope;
+  /** Whether the charge is itself subject to tax. */
+  readonly isTaxable: boolean;
+  /** Auto-apply for parties at or above this size. `null` disables the rule. */
+  readonly minimumGuests: number | null;
+  readonly isActive: boolean;
+  readonly sortOrder: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Everything the UI needs to render the settings screen in one round trip. */
+export interface SettingsSnapshotDto {
+  readonly restaurant: RestaurantSettingsDto;
+  readonly taxes: readonly TaxSettingDto[];
+  readonly serviceCharges: readonly ServiceChargeSettingDto[];
+}

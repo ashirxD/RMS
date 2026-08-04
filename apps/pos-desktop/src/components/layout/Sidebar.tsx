@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { Badge, Nav } from 'react-bootstrap';
 import type { IconType } from 'react-icons';
-import { FiClipboard, FiGrid, FiPrinter, FiSettings } from 'react-icons/fi';
+import { FiClipboard, FiDatabase, FiGrid, FiList, FiPrinter, FiSettings } from 'react-icons/fi';
 import { NavLink } from 'react-router';
 
 import { PLANNED_ROUTES, ROUTES } from '@/routes/paths';
@@ -16,13 +16,16 @@ interface NavigationItem {
 
 /**
  * Declared as data rather than as markup so that permissions filtering
- * (`items.filter(canAccess)`) drops in without restructuring the component.
+ * (`items.filter(canAccess)`) drops in without restructuring the component —
+ * the `roles` table and its permission sets already exist for that.
  */
 const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { label: 'Dashboard', to: ROUTES.DASHBOARD, icon: FiGrid },
-  { label: 'Orders', to: PLANNED_ROUTES.ORDERS, icon: FiClipboard, plannedForSprint: 2 },
+  { label: 'Menu', to: ROUTES.MENU, icon: FiList },
+  { label: 'Settings', to: ROUTES.SETTINGS, icon: FiSettings },
+  { label: 'Database', to: ROUTES.DATABASE, icon: FiDatabase },
+  { label: 'Orders', to: PLANNED_ROUTES.ORDERS, icon: FiClipboard, plannedForSprint: 3 },
   { label: 'Receipts', to: PLANNED_ROUTES.RECEIPTS, icon: FiPrinter, plannedForSprint: 3 },
-  { label: 'Settings', to: PLANNED_ROUTES.SETTINGS, icon: FiSettings, plannedForSprint: 4 },
 ];
 
 export function Sidebar(): ReactElement {
