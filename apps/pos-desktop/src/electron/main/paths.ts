@@ -2,6 +2,8 @@ import { join } from 'node:path';
 
 import { app } from 'electron';
 
+import type { MediaKind } from './media/media-constants';
+
 /**
  * Filesystem layout of the built application, resolved relative to the compiled
  * main bundle.
@@ -74,4 +76,32 @@ export function resolveMigrationMarkerPath(): string {
 /** Rotating diagnostic log. `app.getPath('logs')` is a per-user Electron path. */
 export function resolveLogDirectory(): string {
   return app.getPath('logs');
+}
+
+/**
+ * Where stored images (logos, category and menu-item pictures) live.
+ *
+ * Under the same non-roamed data directory as the database, not
+ * `userData` — media is restaurant data, and belongs wherever the backup
+ * story already covers.
+ */
+export function resolveMediaDirectory(): string {
+  return join(resolveDataDirectory(), 'media');
+}
+
+export function resolveMediaKindDirectory(kind: MediaKind): string {
+  return join(resolveMediaDirectory(), kind);
+}
+
+/**
+ * The value a DB column stores: relative to the media directory, posix-style,
+ * so it stays portable if `RMS_DATA_DIR` ever points somewhere else.
+ */
+export function buildStoredMediaPath(kind: MediaKind, fileName: string): string {
+  return `${kind}/${fileName}`;
+}
+
+/** Turns a stored value back into an absolute filesystem path for reading. */
+export function resolveStoredMediaPath(storedPath: string): string {
+  return join(resolveMediaDirectory(), storedPath);
 }

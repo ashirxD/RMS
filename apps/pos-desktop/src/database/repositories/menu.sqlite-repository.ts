@@ -11,11 +11,12 @@ import { TABLES } from '../schema';
 import { prepared, type DatabaseAccessor } from '../statement-cache';
 
 const CATEGORY_COLUMNS = `id, parent_id, name, description, color_hex, sort_order, is_active,
-  created_at, updated_at, deleted_at`;
+  created_at, updated_at, deleted_at, image_path, icon, is_visible`;
 
 const MENU_ITEM_COLUMNS = `id, category_id, tax_setting_id, sku, name, description, price_minor,
   unit_of_measure, is_sold_by_weight, is_available, is_active, preparation_seconds, sort_order,
-  color_hex, created_at, updated_at, deleted_at`;
+  color_hex, created_at, updated_at, deleted_at, barcode, cost_price_minor, image_path,
+  is_featured, size, kitchen_printer_id`;
 
 export function createCategorySqliteRepository(getDb: DatabaseAccessor): CategoryRepository {
   return {
@@ -43,8 +44,10 @@ export function createCategorySqliteRepository(getDb: DatabaseAccessor): Categor
       prepared(
         getDb(),
         `INSERT INTO ${TABLES.CATEGORIES}
-           (id, parent_id, name, description, color_hex, sort_order, is_active, created_at, updated_at)
-         VALUES (@id, @parentId, @name, @description, @colorHex, @sortOrder, @isActive, @createdAt, @updatedAt)`,
+           (id, parent_id, name, description, color_hex, sort_order, is_active, created_at,
+            updated_at, image_path, icon, is_visible)
+         VALUES (@id, @parentId, @name, @description, @colorHex, @sortOrder, @isActive,
+                 @createdAt, @updatedAt, @imagePath, @icon, @isVisible)`,
       ).run({
         id: record.id,
         parentId: record.parentId,
@@ -55,6 +58,9 @@ export function createCategorySqliteRepository(getDb: DatabaseAccessor): Categor
         isActive: toSqliteBoolean(record.isActive),
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
+        imagePath: record.imagePath,
+        icon: record.icon,
+        isVisible: toSqliteBoolean(record.isVisible),
       });
     },
 
@@ -64,7 +70,8 @@ export function createCategorySqliteRepository(getDb: DatabaseAccessor): Categor
         `UPDATE ${TABLES.CATEGORIES}
             SET parent_id = @parentId, name = @name, description = @description,
                 color_hex = @colorHex, sort_order = @sortOrder, is_active = @isActive,
-                updated_at = @updatedAt
+                updated_at = @updatedAt, image_path = @imagePath, icon = @icon,
+                is_visible = @isVisible
           WHERE id = @id AND deleted_at IS NULL`,
       ).run({
         id: record.id,
@@ -75,6 +82,9 @@ export function createCategorySqliteRepository(getDb: DatabaseAccessor): Categor
         sortOrder: record.sortOrder,
         isActive: toSqliteBoolean(record.isActive),
         updatedAt: record.updatedAt,
+        imagePath: record.imagePath,
+        icon: record.icon,
+        isVisible: toSqliteBoolean(record.isVisible),
       });
     },
 
@@ -155,10 +165,12 @@ export function createMenuItemSqliteRepository(getDb: DatabaseAccessor): MenuIte
         `INSERT INTO ${TABLES.MENU_ITEMS}
            (id, category_id, tax_setting_id, sku, name, description, price_minor,
             unit_of_measure, is_sold_by_weight, is_available, is_active,
-            preparation_seconds, sort_order, color_hex, created_at, updated_at)
+            preparation_seconds, sort_order, color_hex, created_at, updated_at,
+            barcode, cost_price_minor, image_path, is_featured, size, kitchen_printer_id)
          VALUES (@id, @categoryId, @taxSettingId, @sku, @name, @description, @priceMinor,
                  @unitOfMeasure, @isSoldByWeight, @isAvailable, @isActive,
-                 @preparationSeconds, @sortOrder, @colorHex, @createdAt, @updatedAt)`,
+                 @preparationSeconds, @sortOrder, @colorHex, @createdAt, @updatedAt,
+                 @barcode, @costPriceMinor, @imagePath, @isFeatured, @size, @kitchenPrinterId)`,
       ).run(toMenuItemParameters(record));
     },
 
@@ -171,7 +183,9 @@ export function createMenuItemSqliteRepository(getDb: DatabaseAccessor): MenuIte
                 unit_of_measure = @unitOfMeasure, is_sold_by_weight = @isSoldByWeight,
                 is_available = @isAvailable, is_active = @isActive,
                 preparation_seconds = @preparationSeconds, sort_order = @sortOrder,
-                color_hex = @colorHex, updated_at = @updatedAt
+                color_hex = @colorHex, updated_at = @updatedAt, barcode = @barcode,
+                cost_price_minor = @costPriceMinor, image_path = @imagePath,
+                is_featured = @isFeatured, size = @size, kitchen_printer_id = @kitchenPrinterId
           WHERE id = @id AND deleted_at IS NULL`,
       ).run(toMenuItemParameters(record));
     },
@@ -221,5 +235,11 @@ function toMenuItemParameters(record: MenuItemDto): Record<string, string | numb
     colorHex: record.colorHex,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
+    barcode: record.barcode,
+    costPriceMinor: record.costPriceMinor,
+    imagePath: record.imagePath,
+    isFeatured: toSqliteBoolean(record.isFeatured),
+    size: record.size,
+    kitchenPrinterId: record.kitchenPrinterId,
   };
 }

@@ -45,6 +45,7 @@ export const userRowSchema = z.object({
   created_at: isoTimestamp,
   updated_at: isoTimestamp,
   deleted_at: z.string().nullable(),
+  display_name: z.string().nullable(),
 });
 export type UserRow = z.infer<typeof userRowSchema>;
 
@@ -75,6 +76,11 @@ export const restaurantSettingsRowSchema = z.object({
   receipt_footer: z.string().nullable(),
   created_at: isoTimestamp,
   updated_at: isoTimestamp,
+  branch_name: z.string().nullable(),
+  logo_path: z.string().nullable(),
+  whatsapp_number: z.string().nullable(),
+  ntn: z.string().nullable(),
+  is_active: sqliteBoolean,
 });
 export type RestaurantSettingsRow = z.infer<typeof restaurantSettingsRowSchema>;
 
@@ -106,6 +112,7 @@ export const serviceChargeSettingRowSchema = z.object({
   sort_order: z.number().int(),
   created_at: isoTimestamp,
   updated_at: isoTimestamp,
+  fixed_amount_minor: z.number().int().min(0).nullable(),
 });
 export type ServiceChargeSettingRow = z.infer<typeof serviceChargeSettingRowSchema>;
 
@@ -120,6 +127,9 @@ export const categoryRowSchema = z.object({
   created_at: isoTimestamp,
   updated_at: isoTimestamp,
   deleted_at: z.string().nullable(),
+  image_path: z.string().nullable(),
+  icon: z.string().nullable(),
+  is_visible: sqliteBoolean,
 });
 export type CategoryRow = z.infer<typeof categoryRowSchema>;
 
@@ -143,6 +153,12 @@ export const menuItemRowSchema = z.object({
   created_at: isoTimestamp,
   updated_at: isoTimestamp,
   deleted_at: z.string().nullable(),
+  barcode: z.string().nullable(),
+  cost_price_minor: z.number().int().min(0).nullable(),
+  image_path: z.string().nullable(),
+  is_featured: sqliteBoolean,
+  size: z.string().nullable(),
+  kitchen_printer_id: z.string().nullable(),
 });
 export type MenuItemRow = z.infer<typeof menuItemRowSchema>;
 
@@ -161,6 +177,10 @@ export const printerRowSchema = z.object({
   is_active: sqliteBoolean,
   created_at: isoTimestamp,
   updated_at: isoTimestamp,
+  location: z.string().nullable(),
+  auto_cut: sqliteBoolean,
+  cash_drawer_pulse: sqliteBoolean,
+  copies: z.number().int().min(1).max(9),
 });
 export type PrinterRow = z.infer<typeof printerRowSchema>;
 

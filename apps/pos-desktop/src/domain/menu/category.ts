@@ -7,13 +7,27 @@ interface CategoryState {
   readonly name: string;
   readonly description: string | null;
   readonly colorHex: string | null;
+  readonly imagePath: string | null;
+  /** A short emoji, e.g. `"🍔"` — not an icon-library class name. */
+  readonly icon: string | null;
   readonly sortOrder: number;
   readonly isActive: boolean;
+  /** Show this on the till's grid right now. Distinct from `isActive`. */
+  readonly isVisible: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
 
+/**
+ * Sprint 3A fields default rather than being required, so every call site
+ * written before this sprint — `MenuService.createCategory` builds a fresh
+ * literal with no knowledge of these fields — keeps compiling unchanged.
+ */
+type CategoryFactoryState = Omit<CategoryState, 'imagePath' | 'icon' | 'isVisible'> &
+  Partial<Pick<CategoryState, 'imagePath' | 'icon' | 'isVisible'>>;
+
 const MAX_NAME_LENGTH = 80;
+const MAX_ICON_LENGTH = 16;
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
 /**
@@ -31,13 +45,19 @@ export class Category {
     this.#state = state;
   }
 
-  public static create(state: CategoryState): Category {
+  public static create(state: CategoryFactoryState): Category {
     Category.assertValidName(state.name);
     Category.assertValidColor(state.colorHex);
+    Category.assertValidIcon(state.icon ?? null);
     if (state.parentId !== null && state.parentId === state.id) {
       throw new AppError(APP_ERROR_CODES.MENU_INVALID, 'A category cannot be its own parent.');
     }
-    return new Category(state);
+    return new Category({
+      ...state,
+      imagePath: state.imagePath ?? null,
+      icon: state.icon ?? null,
+      isVisible: state.isVisible ?? true,
+    });
   }
 
   public static assertValidName(name: string): void {
@@ -56,6 +76,15 @@ export class Category {
     }
   }
 
+  public static assertValidIcon(icon: string | null): void {
+    if (icon !== null && (icon.length === 0 || icon.length > MAX_ICON_LENGTH)) {
+      throw new AppError(
+        APP_ERROR_CODES.MENU_INVALID,
+        'A category icon must be a single short symbol.',
+      );
+    }
+  }
+
   public get id(): string {
     return this.#state.id;
   }
@@ -71,11 +100,20 @@ export class Category {
   public get colorHex(): string | null {
     return this.#state.colorHex;
   }
+  public get imagePath(): string | null {
+    return this.#state.imagePath;
+  }
+  public get icon(): string | null {
+    return this.#state.icon;
+  }
   public get sortOrder(): number {
     return this.#state.sortOrder;
   }
   public get isActive(): boolean {
     return this.#state.isActive;
+  }
+  public get isVisible(): boolean {
+    return this.#state.isVisible;
   }
 
   public isRoot(): boolean {

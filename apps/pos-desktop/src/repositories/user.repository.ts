@@ -17,6 +17,8 @@ export interface UserRecord {
   readonly roleId: string;
   readonly employeeCode: string;
   readonly fullName: string;
+  /** The name shown on screen. `null` falls back to `fullName` at display time. */
+  readonly displayName: string | null;
   readonly isActive: boolean;
   readonly lastLoginAt: string | null;
   readonly createdAt: string;

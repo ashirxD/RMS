@@ -28,17 +28,35 @@ export interface CategoryDto {
   readonly isActive: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly imagePath: string | null;
+  /** A short emoji, e.g. `"🍔"` — not an icon-library class name. */
+  readonly icon: string | null;
+  /**
+   * Show this on the till's grid right now. Distinct from `isActive`: that is
+   * the admin lifecycle flag, this is a temporary, reversible hide.
+   */
+  readonly isVisible: boolean;
 }
 
 export interface MenuItemDto {
   readonly id: string;
   readonly categoryId: string;
   readonly sku: string | null;
+  /** A scanned barcode. Distinct from `sku`, a business-assigned code. */
+  readonly barcode: string | null;
   readonly name: string;
   readonly description: string | null;
   readonly price: MoneyDto;
+  /**
+   * What this item costs to make, in minor units, for a future margin/CGS
+   * report. Never read into any pricing or tax calculation. `null` — not
+   * every restaurant tracks food cost.
+   */
+  readonly costPriceMinor: number | null;
   /** Which tax rate applies. References the immutable tax setting id. */
   readonly taxSettingId: string | null;
+  /** Which physical kitchen printer this item's tickets route to. */
+  readonly kitchenPrinterId: string | null;
   readonly unitOfMeasure: UnitOfMeasure;
   /**
    * True when the price is per unit-of-measure rather than per item, so the
@@ -50,9 +68,12 @@ export interface MenuItemDto {
   readonly isAvailable: boolean;
   /** On the menu at all. Distinct from availability. */
   readonly isActive: boolean;
+  readonly isFeatured: boolean;
   readonly preparationSeconds: number | null;
   readonly sortOrder: number;
   readonly colorHex: string | null;
+  readonly imagePath: string | null;
+  readonly size: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

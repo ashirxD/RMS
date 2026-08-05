@@ -11,7 +11,8 @@ import { TABLES } from '../schema';
 import { prepared, type DatabaseAccessor } from '../statement-cache';
 
 const PRINTER_COLUMNS = `id, name, connection_type, device_path, host, port, role,
-  paper_width_mm, characters_per_line, codepage, is_default, is_active, created_at, updated_at`;
+  paper_width_mm, characters_per_line, codepage, is_default, is_active, created_at, updated_at,
+  location, auto_cut, cash_drawer_pulse, copies`;
 
 export function createPrinterSqliteRepository(getDb: DatabaseAccessor): PrinterRepository {
   return {
@@ -40,9 +41,11 @@ export function createPrinterSqliteRepository(getDb: DatabaseAccessor): PrinterR
         getDb(),
         `INSERT INTO ${TABLES.PRINTERS}
            (id, name, connection_type, device_path, host, port, role, paper_width_mm,
-            characters_per_line, codepage, is_default, is_active, created_at, updated_at)
+            characters_per_line, codepage, is_default, is_active, created_at, updated_at,
+            location, auto_cut, cash_drawer_pulse, copies)
          VALUES (@id, @name, @connectionType, @devicePath, @host, @port, @role, @paperWidthMm,
-                 @charactersPerLine, @codepage, @isDefault, @isActive, @createdAt, @updatedAt)`,
+                 @charactersPerLine, @codepage, @isDefault, @isActive, @createdAt, @updatedAt,
+                 @location, @autoCut, @cashDrawerPulse, @copies)`,
       ).run({
         id: record.id,
         name: record.name,
@@ -58,6 +61,10 @@ export function createPrinterSqliteRepository(getDb: DatabaseAccessor): PrinterR
         isActive: toSqliteBoolean(record.isActive),
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
+        location: record.location,
+        autoCut: toSqliteBoolean(record.autoCut),
+        cashDrawerPulse: toSqliteBoolean(record.cashDrawerPulse),
+        copies: record.copies,
       });
     },
 

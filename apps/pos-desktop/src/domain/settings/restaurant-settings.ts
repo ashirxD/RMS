@@ -27,6 +27,11 @@ interface RestaurantSettingsState {
   readonly receiptFooter: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly branchName: string | null;
+  readonly logoPath: string | null;
+  readonly whatsappNumber: string | null;
+  readonly ntn: string | null;
+  readonly isActive: boolean;
 }
 
 /**

@@ -58,6 +58,8 @@ export const EXPECTED_COLUMNS: Readonly<Record<TableName, readonly string[]>> = 
     'created_at',
     'updated_at',
     'deleted_at',
+    // Sprint 3A: the name shown on screen, distinct from the legal full name.
+    'display_name',
   ],
   [TABLES.RESTAURANT_SETTINGS]: [
     'id',
@@ -79,6 +81,12 @@ export const EXPECTED_COLUMNS: Readonly<Record<TableName, readonly string[]>> = 
     'receipt_footer',
     'created_at',
     'updated_at',
+    // Sprint 3A: branding, contact and business-status fields.
+    'branch_name',
+    'logo_path',
+    'whatsapp_number',
+    'ntn',
+    'is_active',
   ],
   [TABLES.TAX_SETTINGS]: [
     'id',
@@ -104,6 +112,8 @@ export const EXPECTED_COLUMNS: Readonly<Record<TableName, readonly string[]>> = 
     'sort_order',
     'created_at',
     'updated_at',
+    // Sprint 3A: a flat fee alongside the existing percentage rate.
+    'fixed_amount_minor',
   ],
   [TABLES.CATEGORIES]: [
     'id',
@@ -116,6 +126,11 @@ export const EXPECTED_COLUMNS: Readonly<Record<TableName, readonly string[]>> = 
     'created_at',
     'updated_at',
     'deleted_at',
+    // Sprint 3A: the touch-grid needs a picture and an icon, plus a
+    // show-on-the-till flag distinct from the admin is_active lifecycle flag.
+    'image_path',
+    'icon',
+    'is_visible',
   ],
   [TABLES.MENU_ITEMS]: [
     'id',
@@ -135,6 +150,13 @@ export const EXPECTED_COLUMNS: Readonly<Record<TableName, readonly string[]>> = 
     'created_at',
     'updated_at',
     'deleted_at',
+    // Sprint 3A: cost, barcode, image, featured flag, size, kitchen routing.
+    'barcode',
+    'cost_price_minor',
+    'image_path',
+    'is_featured',
+    'size',
+    'kitchen_printer_id',
   ],
   [TABLES.PRINTERS]: [
     'id',
@@ -151,6 +173,11 @@ export const EXPECTED_COLUMNS: Readonly<Record<TableName, readonly string[]>> = 
     'is_active',
     'created_at',
     'updated_at',
+    // Sprint 3A: location label, cut/drawer behaviour, copy count.
+    'location',
+    'auto_cut',
+    'cash_drawer_pulse',
+    'copies',
   ],
   [TABLES.SYSTEM_SETTINGS]: ['key', 'value', 'value_type', 'description', 'updated_at'],
 });

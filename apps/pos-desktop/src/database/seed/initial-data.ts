@@ -150,6 +150,7 @@ export function buildSeedPayload(identity: SeedIdentity): SeedPayload {
     sortOrder: 0,
     createdAt: now,
     updatedAt: now,
+    fixedAmountMinor: null,
   };
 
   const sampleCategory: CategoryDto = {
@@ -162,6 +163,9 @@ export function buildSeedPayload(identity: SeedIdentity): SeedPayload {
     isActive: true,
     createdAt: now,
     updatedAt: now,
+    imagePath: null,
+    icon: null,
+    isVisible: true,
   };
 
   const items: MenuItemDto[] = [
@@ -184,6 +188,12 @@ export function buildSeedPayload(identity: SeedIdentity): SeedPayload {
     colorHex: null,
     createdAt: now,
     updatedAt: now,
+    barcode: null,
+    costPriceMinor: null,
+    kitchenPrinterId: null,
+    isFeatured: false,
+    imagePath: null,
+    size: null,
   }));
 
   const receiptPrinter: PrinterRecord = {
@@ -202,6 +212,10 @@ export function buildSeedPayload(identity: SeedIdentity): SeedPayload {
     isActive: false,
     createdAt: now,
     updatedAt: now,
+    location: null,
+    autoCut: true,
+    cashDrawerPulse: false,
+    copies: 1,
   };
 
   return {
@@ -212,6 +226,7 @@ export function buildSeedPayload(identity: SeedIdentity): SeedPayload {
         roleId: ownerRole.id,
         employeeCode: INITIAL_OWNER_EMPLOYEE_CODE,
         fullName: 'Owner',
+        displayName: null,
         isActive: true,
         lastLoginAt: null,
         createdAt: now,
@@ -238,6 +253,11 @@ export function buildSeedPayload(identity: SeedIdentity): SeedPayload {
       receiptFooter: null,
       createdAt: now,
       updatedAt: now,
+      branchName: null,
+      logoPath: null,
+      whatsappNumber: null,
+      ntn: null,
+      isActive: true,
     },
     taxes: [standardTax, zeroTax],
     serviceCharges: [serviceCharge],

@@ -1,4 +1,5 @@
 import { migration0001 } from './0001-initial-schema';
+import { migration0002 } from './0002-sprint-3a-master-data';
 import type { Migration } from './migration';
 
 /**
@@ -8,7 +9,7 @@ import type { Migration } from './migration';
  * has shipped — a released migration is immutable, and corrections are new
  * migrations.
  */
-export const MIGRATIONS: readonly Migration[] = Object.freeze([migration0001]);
+export const MIGRATIONS: readonly Migration[] = Object.freeze([migration0001, migration0002]);
 
 /** The schema version a fully-migrated database should report. */
 export const EXPECTED_SCHEMA_VERSION: number = MIGRATIONS.reduce(

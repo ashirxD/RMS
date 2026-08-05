@@ -12,7 +12,10 @@
  *   - `DOMAIN_*`      a domain invariant was violated (value objects, models)
  *   - `SETTINGS_*`    restaurant / tax / service-charge configuration
  *   - `MENU_*`        categories and menu items
- *   - future sprints add `ORDER_*`, `PRINTER_*`, `SYNC_*`
+ *   - `PRINTER_*`     printer configuration
+ *   - `USER_*`        staff accounts and roles
+ *   - `MEDIA_*`       stored images (logos, category and menu-item pictures)
+ *   - future sprints add `ORDER_*`, `SYNC_*`
  *
  * A code's *message* is UI copy. It must never contain an interpolated
  * filesystem path, SQL string, row value or driver message — `AppError`
@@ -114,6 +117,12 @@ export const APP_ERROR_CODES = {
   /** A settings update was rejected by a business rule. */
   SETTINGS_INVALID: 'SETTINGS_INVALID',
 
+  /** The requested tax rate does not exist. */
+  SETTINGS_TAX_NOT_FOUND: 'SETTINGS_TAX_NOT_FOUND',
+
+  /** The requested service charge does not exist. */
+  SETTINGS_SERVICE_CHARGE_NOT_FOUND: 'SETTINGS_SERVICE_CHARGE_NOT_FOUND',
+
   /* --- Menu -------------------------------------------------------------- */
 
   /** The requested category does not exist or is deleted. */
@@ -127,6 +136,36 @@ export const APP_ERROR_CODES = {
 
   /** Deleting a category that still has live items. */
   MENU_CATEGORY_NOT_EMPTY: 'MENU_CATEGORY_NOT_EMPTY',
+
+  /* --- Printer ------------------------------------------------------------ */
+
+  /** The requested printer does not exist. */
+  PRINTER_NOT_FOUND: 'PRINTER_NOT_FOUND',
+
+  /** A printer change was rejected by a business rule. */
+  PRINTER_INVALID: 'PRINTER_INVALID',
+
+  /* --- User --------------------------------------------------------------- */
+
+  /** The requested staff account does not exist or is deactivated. */
+  USER_NOT_FOUND: 'USER_NOT_FOUND',
+
+  /** A user change was rejected by a business rule. */
+  USER_INVALID: 'USER_INVALID',
+
+  /** An employee code is already assigned to another active account. */
+  USER_EMPLOYEE_CODE_TAKEN: 'USER_EMPLOYEE_CODE_TAKEN',
+
+  /** The requested role does not exist. */
+  ROLE_NOT_FOUND: 'ROLE_NOT_FOUND',
+
+  /* --- Media -------------------------------------------------------------- */
+
+  /** The supplied data is not a recognised image format. */
+  MEDIA_INVALID_IMAGE: 'MEDIA_INVALID_IMAGE',
+
+  /** The supplied image exceeds the size limit. */
+  MEDIA_FILE_TOO_LARGE: 'MEDIA_FILE_TOO_LARGE',
 } as const;
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES];

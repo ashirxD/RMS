@@ -32,6 +32,11 @@ export interface PrinterRecord {
   readonly isActive: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** e.g. "Ground Floor" — free text, since site layouts vary. */
+  readonly location: string | null;
+  readonly autoCut: boolean;
+  readonly cashDrawerPulse: boolean;
+  readonly copies: number;
 }
 
 /**

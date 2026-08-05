@@ -80,6 +80,11 @@ export function toRestaurantSettingsDto(row: RestaurantSettingsRow): RestaurantS
     receiptFooter: row.receipt_footer,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    branchName: row.branch_name,
+    logoPath: row.logo_path,
+    whatsappNumber: row.whatsapp_number,
+    ntn: row.ntn,
+    isActive: row.is_active,
   };
 }
 
@@ -119,6 +124,7 @@ export function toServiceChargeDto(row: ServiceChargeSettingRow): ServiceChargeS
     sortOrder: row.sort_order,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    fixedAmountMinor: row.fixed_amount_minor,
   };
 }
 
@@ -139,6 +145,9 @@ export function toCategoryDto(row: CategoryRow): CategoryDto {
     isActive: row.is_active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    imagePath: row.image_path,
+    icon: row.icon,
+    isVisible: row.is_visible,
   };
 }
 
@@ -159,17 +168,23 @@ export function toMenuItem(row: MenuItemRow, currency: CurrencyCode): MenuItem {
     id: row.id,
     categoryId: row.category_id,
     sku: row.sku,
+    barcode: row.barcode,
     name: row.name,
     description: row.description,
     price: Money.of(row.price_minor, currency),
+    costPriceMinor: row.cost_price_minor,
     taxSettingId: row.tax_setting_id,
+    kitchenPrinterId: row.kitchen_printer_id,
     unitOfMeasure: row.unit_of_measure,
     isSoldByWeight: row.is_sold_by_weight,
     isAvailable: row.is_available,
     isActive: row.is_active,
+    isFeatured: row.is_featured,
     preparationSeconds: row.preparation_seconds,
     sortOrder: row.sort_order,
     colorHex: row.color_hex,
+    imagePath: row.image_path,
+    size: row.size,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   });
@@ -225,6 +240,7 @@ export function toUser(row: UserRow): User {
     roleId: row.role_id,
     employeeCode: row.employee_code,
     fullName: row.full_name,
+    displayName: row.display_name,
     isActive: row.is_active,
     lastLoginAt: row.last_login_at,
     createdAt: row.created_at,
@@ -250,5 +266,9 @@ export function toPrinterRecord(row: PrinterRow): PrinterRecord {
     isActive: row.is_active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    location: row.location,
+    autoCut: row.auto_cut,
+    cashDrawerPulse: row.cash_drawer_pulse,
+    copies: row.copies,
   };
 }

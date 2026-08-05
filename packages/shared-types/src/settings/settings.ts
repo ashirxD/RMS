@@ -44,6 +44,15 @@ export interface RestaurantSettingsDto {
   readonly receiptFooter: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** Distinct from `name` — the old incumbent system's branch selector shows
+   * this is a real concept even though this schema keeps one row per till. */
+  readonly branchName: string | null;
+  readonly logoPath: string | null;
+  readonly whatsappNumber: string | null;
+  /** Pakistan's National Tax Number — distinct from `taxRegistrationNumber`. */
+  readonly ntn: string | null;
+  /** Whether the business is currently trading. No enforcement point yet. */
+  readonly isActive: boolean;
 }
 
 export interface UpdateRestaurantSettingsInput {
@@ -94,6 +103,12 @@ export interface ServiceChargeSettingDto {
   readonly sortOrder: number;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /**
+   * A flat fee in minor units, alongside `ratePpm`. `null` means "use the
+   * percentage rate" — a delivery fee is usually flat, a service charge is
+   * usually a percentage, and one row shape serves both.
+   */
+  readonly fixedAmountMinor: number | null;
 }
 
 /** Everything the UI needs to render the settings screen in one round trip. */

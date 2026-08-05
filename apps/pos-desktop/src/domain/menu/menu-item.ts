@@ -13,20 +13,49 @@ interface MenuItemState {
   readonly id: string;
   readonly categoryId: string;
   readonly sku: string | null;
+  /** A scanned barcode. Distinct from `sku`, a business-assigned code. */
+  readonly barcode: string | null;
   readonly name: string;
   readonly description: string | null;
   readonly price: Money;
+  /**
+   * What this item costs to make, in minor units. Never read into pricing or
+   * tax — kept as a plain integer, not `Money`, so it round-trips through
+   * `toDto()`/`create()` without a currency dependency of its own.
+   */
+  readonly costPriceMinor: number | null;
   readonly taxSettingId: string | null;
+  /** Which physical kitchen printer this item's tickets route to. */
+  readonly kitchenPrinterId: string | null;
   readonly unitOfMeasure: UnitOfMeasure;
   readonly isSoldByWeight: boolean;
   readonly isAvailable: boolean;
   readonly isActive: boolean;
+  readonly isFeatured: boolean;
   readonly preparationSeconds: number | null;
   readonly sortOrder: number;
   readonly colorHex: string | null;
+  readonly imagePath: string | null;
+  readonly size: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
+
+/**
+ * Sprint 3A fields default rather than being required, so every call site
+ * written before this sprint — `MenuService.createItem` builds a fresh
+ * literal with no knowledge of these fields — keeps compiling unchanged.
+ */
+type MenuItemFactoryState = Omit<
+  MenuItemState,
+  'barcode' | 'costPriceMinor' | 'kitchenPrinterId' | 'isFeatured' | 'imagePath' | 'size'
+> &
+  Partial<
+    Pick<
+      MenuItemState,
+      'barcode' | 'costPriceMinor' | 'kitchenPrinterId' | 'isFeatured' | 'imagePath' | 'size'
+    >
+  >;
 
 const MAX_NAME_LENGTH = 120;
 
@@ -40,10 +69,17 @@ export class MenuItem {
     this.#state = state;
   }
 
-  public static create(state: MenuItemState): MenuItem {
+  public static create(state: MenuItemFactoryState): MenuItem {
     MenuItem.assertValidName(state.name);
     if (state.price.isNegative()) {
       throw new AppError(APP_ERROR_CODES.MENU_INVALID, 'A menu item price cannot be negative.');
+    }
+    const costPriceMinor = state.costPriceMinor ?? null;
+    if (costPriceMinor !== null && (!Number.isSafeInteger(costPriceMinor) || costPriceMinor < 0)) {
+      throw new AppError(
+        APP_ERROR_CODES.MENU_INVALID,
+        'A menu item cost price cannot be negative.',
+      );
     }
     if (state.isSoldByWeight && state.unitOfMeasure === UNITS_OF_MEASURE.EACH) {
       throw new AppError(
@@ -51,7 +87,15 @@ export class MenuItem {
         'An item sold by weight must use a weight or volume unit of measure.',
       );
     }
-    return new MenuItem(state);
+    return new MenuItem({
+      ...state,
+      barcode: state.barcode ?? null,
+      costPriceMinor,
+      kitchenPrinterId: state.kitchenPrinterId ?? null,
+      isFeatured: state.isFeatured ?? false,
+      imagePath: state.imagePath ?? null,
+      size: state.size ?? null,
+    });
   }
 
   public static assertValidName(name: string): void {
@@ -73,14 +117,23 @@ export class MenuItem {
   public get sku(): string | null {
     return this.#state.sku;
   }
+  public get barcode(): string | null {
+    return this.#state.barcode;
+  }
   public get name(): string {
     return this.#state.name;
   }
   public get price(): Money {
     return this.#state.price;
   }
+  public get costPriceMinor(): number | null {
+    return this.#state.costPriceMinor;
+  }
   public get taxSettingId(): string | null {
     return this.#state.taxSettingId;
+  }
+  public get kitchenPrinterId(): string | null {
+    return this.#state.kitchenPrinterId;
   }
   public get unitOfMeasure(): UnitOfMeasure {
     return this.#state.unitOfMeasure;
@@ -93,6 +146,9 @@ export class MenuItem {
   }
   public get isActive(): boolean {
     return this.#state.isActive;
+  }
+  public get isFeatured(): boolean {
+    return this.#state.isFeatured;
   }
   public get sortOrder(): number {
     return this.#state.sortOrder;

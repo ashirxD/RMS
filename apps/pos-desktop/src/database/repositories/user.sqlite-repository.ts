@@ -26,7 +26,7 @@ const ROLE_COLUMNS = `id, code, name, permissions, is_system, created_at, update
 // findCredential, at the moment it is verified, so it never rides along on an
 // object that later gets logged or mapped to a DTO.
 const USER_COLUMNS = `id, role_id, employee_code, full_name, is_active, last_login_at,
-  created_at, updated_at, deleted_at`;
+  created_at, updated_at, deleted_at, display_name`;
 
 export function createRoleSqliteRepository(getDb: DatabaseAccessor): RoleRepository {
   return {
@@ -102,9 +102,9 @@ export function createUserSqliteRepository(getDb: DatabaseAccessor): UserReposit
         getDb(),
         `INSERT INTO ${TABLES.USERS}
            (id, role_id, employee_code, full_name, pin_hash, pin_salt, is_active,
-            last_login_at, created_at, updated_at)
+            last_login_at, created_at, updated_at, display_name)
          VALUES (@id, @roleId, @employeeCode, @fullName, @pinHash, @pinSalt, @isActive,
-                 @lastLoginAt, @createdAt, @updatedAt)`,
+                 @lastLoginAt, @createdAt, @updatedAt, @displayName)`,
       ).run({
         id: record.id,
         roleId: record.roleId,
@@ -116,6 +116,7 @@ export function createUserSqliteRepository(getDb: DatabaseAccessor): UserReposit
         lastLoginAt: record.lastLoginAt,
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
+        displayName: record.displayName,
       });
     },
 

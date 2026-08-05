@@ -22,6 +22,8 @@ interface ServiceChargeSettingState {
   readonly sortOrder: number;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** A flat fee in minor units. `null` means "use `ratePpm`" instead. */
+  readonly fixedAmountMinor: number | null;
 }
 
 /**
@@ -60,6 +62,15 @@ export class ServiceChargeSetting {
         'A minimum party size must be a whole number of one or more.',
       );
     }
+    if (
+      state.fixedAmountMinor !== null &&
+      (!Number.isSafeInteger(state.fixedAmountMinor) || state.fixedAmountMinor < 0)
+    ) {
+      throw new AppError(
+        APP_ERROR_CODES.SETTINGS_INVALID,
+        'A fixed charge amount cannot be negative.',
+      );
+    }
     return new ServiceChargeSetting(state);
   }
 
@@ -84,6 +95,9 @@ export class ServiceChargeSetting {
   public get isActive(): boolean {
     return this.#state.isActive;
   }
+  public get fixedAmountMinor(): number | null {
+    return this.#state.fixedAmountMinor;
+  }
 
   public get ratePercent(): number {
     return this.#state.ratePpm / (RATE_SCALE_PPM / 100);
@@ -102,6 +116,9 @@ export class ServiceChargeSetting {
     return guestCount !== null && guestCount >= this.#state.minimumGuests;
   }
 
+  // Does not yet branch on `fixedAmountMinor` — no order/total calculation
+  // consumes this method yet, so the fixed-vs-percentage choice is deferred to
+  // whichever sprint builds that caller.
   public chargeOn(subtotal: Money, mode: RoundingMode = ROUNDING_MODES.HALF_UP): Money {
     return subtotal.rateOf(this.#state.ratePpm, mode);
   }

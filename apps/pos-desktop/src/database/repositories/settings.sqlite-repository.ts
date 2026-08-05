@@ -29,13 +29,14 @@ import { prepared, type DatabaseAccessor } from '../statement-cache';
 
 const SETTINGS_COLUMNS = `id, name, legal_name, address_line1, address_line2, city, postal_code,
   country_code, phone, email, tax_registration_number, currency_code, locale, timezone,
-  receipt_header, receipt_footer, created_at, updated_at`;
+  receipt_header, receipt_footer, created_at, updated_at, branch_name, logo_path,
+  whatsapp_number, ntn, is_active`;
 
 const TAX_COLUMNS = `id, code, name, rate_ppm, is_inclusive, scope, is_active, sort_order,
   created_at, updated_at`;
 
 const CHARGE_COLUMNS = `id, code, name, rate_ppm, scope, is_taxable, minimum_guests, is_active,
-  sort_order, created_at, updated_at`;
+  sort_order, created_at, updated_at, fixed_amount_minor`;
 
 export function createRestaurantSettingsSqliteRepository(
   getDb: DatabaseAccessor,
@@ -61,10 +62,12 @@ export function createRestaurantSettingsSqliteRepository(
         `INSERT INTO ${TABLES.RESTAURANT_SETTINGS}
            (id, singleton_guard, name, legal_name, address_line1, address_line2, city,
             postal_code, country_code, phone, email, tax_registration_number, currency_code,
-            locale, timezone, receipt_header, receipt_footer, created_at, updated_at)
+            locale, timezone, receipt_header, receipt_footer, created_at, updated_at,
+            branch_name, logo_path, whatsapp_number, ntn, is_active)
          VALUES (@id, 1, @name, @legalName, @addressLine1, @addressLine2, @city,
                  @postalCode, @countryCode, @phone, @email, @taxRegistrationNumber, @currency,
-                 @locale, @timezone, @receiptHeader, @receiptFooter, @createdAt, @updatedAt)`,
+                 @locale, @timezone, @receiptHeader, @receiptFooter, @createdAt, @updatedAt,
+                 @branchName, @logoPath, @whatsappNumber, @ntn, @isActive)`,
       ).run(toSettingsParameters(record));
     },
 
@@ -77,14 +80,18 @@ export function createRestaurantSettingsSqliteRepository(
                 country_code = @countryCode, phone = @phone, email = @email,
                 tax_registration_number = @taxRegistrationNumber, currency_code = @currency,
                 locale = @locale, timezone = @timezone, receipt_header = @receiptHeader,
-                receipt_footer = @receiptFooter, updated_at = @updatedAt
+                receipt_footer = @receiptFooter, updated_at = @updatedAt,
+                branch_name = @branchName, logo_path = @logoPath,
+                whatsapp_number = @whatsappNumber, ntn = @ntn, is_active = @isActive
           WHERE id = @id`,
       ).run(toSettingsParameters(record));
     },
   };
 }
 
-function toSettingsParameters(record: RestaurantSettingsDto): Record<string, string | null> {
+function toSettingsParameters(
+  record: RestaurantSettingsDto,
+): Record<string, string | number | null> {
   return {
     id: record.id,
     name: record.name,
@@ -104,6 +111,11 @@ function toSettingsParameters(record: RestaurantSettingsDto): Record<string, str
     receiptFooter: record.receiptFooter,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
+    branchName: record.branchName,
+    logoPath: record.logoPath,
+    whatsappNumber: record.whatsappNumber,
+    ntn: record.ntn,
+    isActive: toSqliteBoolean(record.isActive),
   };
 }
 
@@ -199,9 +211,9 @@ export function createServiceChargeSqliteRepository(
         getDb(),
         `INSERT INTO ${TABLES.SERVICE_CHARGE_SETTINGS}
            (id, code, name, rate_ppm, scope, is_taxable, minimum_guests, is_active, sort_order,
-            created_at, updated_at)
+            created_at, updated_at, fixed_amount_minor)
          VALUES (@id, @code, @name, @ratePpm, @scope, @isTaxable, @minimumGuests, @isActive,
-                 @sortOrder, @createdAt, @updatedAt)`,
+                 @sortOrder, @createdAt, @updatedAt, @fixedAmountMinor)`,
       ).run(toChargeParameters(record));
     },
 
@@ -211,7 +223,8 @@ export function createServiceChargeSqliteRepository(
         `UPDATE ${TABLES.SERVICE_CHARGE_SETTINGS}
             SET code = @code, name = @name, rate_ppm = @ratePpm, scope = @scope,
                 is_taxable = @isTaxable, minimum_guests = @minimumGuests,
-                is_active = @isActive, sort_order = @sortOrder, updated_at = @updatedAt
+                is_active = @isActive, sort_order = @sortOrder, updated_at = @updatedAt,
+                fixed_amount_minor = @fixedAmountMinor
           WHERE id = @id`,
       ).run(toChargeParameters(record));
     },
@@ -233,6 +246,7 @@ function toChargeParameters(
     sortOrder: record.sortOrder,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
+    fixedAmountMinor: record.fixedAmountMinor,
   };
 }
 
