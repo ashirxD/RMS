@@ -4,6 +4,7 @@ import {
   type CategoryDto,
   type CurrencyCode,
   type MenuItemDto,
+  type PrinterDto,
   type RestaurantSettingsDto,
   type ServiceChargeSettingDto,
   type TaxSettingDto,
@@ -13,6 +14,7 @@ import { AppError } from '@rms/shared-utils';
 import { Category } from '@/domain/menu/category';
 import { MenuItem } from '@/domain/menu/menu-item';
 import { Money } from '@/domain/money/money';
+import { Printer } from '@/domain/printer/printer';
 import { RestaurantSettings } from '@/domain/settings/restaurant-settings';
 import { ServiceChargeSetting } from '@/domain/settings/service-charge-setting';
 import { TaxSetting } from '@/domain/settings/tax-setting';
@@ -20,7 +22,6 @@ import { isPermission, type Permission } from '@/domain/user/permissions';
 import { Role } from '@/domain/user/role';
 import { User } from '@/domain/user/user';
 
-import type { PrinterRecord } from '@/repositories/printer.repository';
 import type {
   CategoryRow,
   MenuItemRow,
@@ -250,7 +251,7 @@ export function toUser(row: UserRow): User {
 
 /* --- Printers ------------------------------------------------------------ */
 
-export function toPrinterRecord(row: PrinterRow): PrinterRecord {
+export function toPrinterDto(row: PrinterRow): PrinterDto {
   return {
     id: row.id,
     name: row.name,
@@ -271,4 +272,8 @@ export function toPrinterRecord(row: PrinterRow): PrinterRecord {
     cashDrawerPulse: row.cash_drawer_pulse,
     copies: row.copies,
   };
+}
+
+export function toPrinter(row: PrinterRow): Printer {
+  return Printer.create(toPrinterDto(row));
 }

@@ -28,6 +28,7 @@ type CategoryFactoryState = Omit<CategoryState, 'imagePath' | 'icon' | 'isVisibl
 
 const MAX_NAME_LENGTH = 80;
 const MAX_ICON_LENGTH = 16;
+const MAX_IMAGE_PATH_LENGTH = 500;
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
 /**
@@ -49,6 +50,8 @@ export class Category {
     Category.assertValidName(state.name);
     Category.assertValidColor(state.colorHex);
     Category.assertValidIcon(state.icon ?? null);
+    Category.assertValidImagePath(state.imagePath ?? null);
+    Category.assertValidSortOrder(state.sortOrder);
     if (state.parentId !== null && state.parentId === state.id) {
       throw new AppError(APP_ERROR_CODES.MENU_INVALID, 'A category cannot be its own parent.');
     }
@@ -81,6 +84,25 @@ export class Category {
       throw new AppError(
         APP_ERROR_CODES.MENU_INVALID,
         'A category icon must be a single short symbol.',
+      );
+    }
+  }
+
+  public static assertValidImagePath(imagePath: string | null): void {
+    if (imagePath === null) {
+      return;
+    }
+    const trimmed = imagePath.trim();
+    if (trimmed.length === 0 || trimmed.length > MAX_IMAGE_PATH_LENGTH) {
+      throw new AppError(APP_ERROR_CODES.MENU_INVALID, 'That category image is not valid.');
+    }
+  }
+
+  public static assertValidSortOrder(sortOrder: number): void {
+    if (!Number.isSafeInteger(sortOrder) || sortOrder < 0) {
+      throw new AppError(
+        APP_ERROR_CODES.MENU_INVALID,
+        'Display order must be a whole number of zero or more.',
       );
     }
   }
@@ -118,6 +140,24 @@ export class Category {
 
   public isRoot(): boolean {
     return this.#state.parentId === null;
+  }
+
+  public activate(updatedAt: string): Category {
+    return new Category({ ...this.#state, isActive: true, updatedAt });
+  }
+
+  public deactivate(updatedAt: string): Category {
+    return new Category({ ...this.#state, isActive: false, updatedAt });
+  }
+
+  /** Show this category on the till's grid again, without touching `isActive`. */
+  public show(updatedAt: string): Category {
+    return new Category({ ...this.#state, isVisible: true, updatedAt });
+  }
+
+  /** Temporarily hide this category from the till's grid, without deactivating it. */
+  public hide(updatedAt: string): Category {
+    return new Category({ ...this.#state, isVisible: false, updatedAt });
   }
 
   public toDto(): CategoryDto {

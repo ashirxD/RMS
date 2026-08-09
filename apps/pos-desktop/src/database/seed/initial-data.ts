@@ -1,21 +1,20 @@
 import {
   CHARGE_SCOPES,
+  PRINTER_CONNECTION_TYPES,
+  PRINTER_ROLES,
   UNITS_OF_MEASURE,
   type CategoryDto,
   type CurrencyCode,
   type MenuItemDto,
+  type PrinterDto,
   type RestaurantSettingsDto,
   type ServiceChargeSettingDto,
   type TaxSettingDto,
+  type UserDto,
 } from '@rms/shared-types';
 
 import { PERMISSIONS, SYSTEM_ROLE_CODES, type Permission } from '@/domain/user/permissions';
-import {
-  PRINTER_CONNECTION_TYPES,
-  PRINTER_ROLES,
-  type PrinterRecord,
-} from '@/repositories/printer.repository';
-import type { RoleRecord, UserRecord } from '@/repositories/user.repository';
+import type { RoleRecord } from '@/repositories/user.repository';
 
 /**
  * The data a brand-new installation starts with.
@@ -41,13 +40,13 @@ export interface SeedIdentity {
 
 export interface SeedPayload {
   readonly roles: readonly RoleRecord[];
-  readonly owner: { readonly record: UserRecord; readonly pin: string };
+  readonly owner: { readonly record: UserDto; readonly pin: string };
   readonly settings: RestaurantSettingsDto;
   readonly taxes: readonly TaxSettingDto[];
   readonly serviceCharges: readonly ServiceChargeSettingDto[];
   readonly categories: readonly CategoryDto[];
   readonly items: readonly MenuItemDto[];
-  readonly printers: readonly PrinterRecord[];
+  readonly printers: readonly PrinterDto[];
 }
 
 const CASHIER_PERMISSIONS: readonly Permission[] = [
@@ -196,7 +195,7 @@ export function buildSeedPayload(identity: SeedIdentity): SeedPayload {
     size: null,
   }));
 
-  const receiptPrinter: PrinterRecord = {
+  const receiptPrinter: PrinterDto = {
     id: newId(),
     name: 'Receipt printer',
     connectionType: PRINTER_CONNECTION_TYPES.WINDOWS_SPOOLER,
@@ -207,8 +206,11 @@ export function buildSeedPayload(identity: SeedIdentity): SeedPayload {
     paperWidthMm: 80,
     charactersPerLine: 48,
     codepage: null,
-    isDefault: true,
-    // Inactive until an operator selects a real device in Sprint 3.
+    // Not the default yet, and inactive until an operator selects a real
+    // device in Sprint 3 — a printer nothing can print through should not
+    // be anyone's default (Printer.create() now enforces this outright; an
+    // operator promotes it via setAsDefault() once it is activated).
+    isDefault: false,
     isActive: false,
     createdAt: now,
     updatedAt: now,

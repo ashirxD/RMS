@@ -1,13 +1,13 @@
 import {
   APP_ERROR_CODES,
   CHARGE_SCOPES,
-  RATE_SCALE_PPM,
   type ChargeScope,
   type ServiceChargeSettingDto,
 } from '@rms/shared-types';
 import { AppError } from '@rms/shared-utils';
 
 import type { Money } from '../money/money';
+import { Percentage } from '../money/percentage';
 import { ROUNDING_MODES, type RoundingMode } from '../money/rounding';
 
 interface ServiceChargeSettingState {
@@ -42,11 +42,7 @@ export class ServiceChargeSetting {
   }
 
   public static create(state: ServiceChargeSettingState): ServiceChargeSetting {
-    if (
-      !Number.isSafeInteger(state.ratePpm) ||
-      state.ratePpm < 0 ||
-      state.ratePpm > RATE_SCALE_PPM
-    ) {
+    if (!Percentage.isValidPpm(state.ratePpm)) {
       throw new AppError(
         APP_ERROR_CODES.SETTINGS_INVALID,
         'A service charge rate must be between 0% and 100%.',
@@ -69,6 +65,15 @@ export class ServiceChargeSetting {
       throw new AppError(
         APP_ERROR_CODES.SETTINGS_INVALID,
         'A fixed charge amount cannot be negative.',
+      );
+    }
+    // A charge is either a percentage of the subtotal or a flat amount, never
+    // both at once — chargeOn() would otherwise have to silently pick one,
+    // hiding a configuration mistake instead of rejecting it.
+    if (state.fixedAmountMinor !== null && state.ratePpm > 0) {
+      throw new AppError(
+        APP_ERROR_CODES.SETTINGS_INVALID,
+        'A service charge can use a percentage rate or a fixed amount, not both. Set the unused one to zero.',
       );
     }
     return new ServiceChargeSetting(state);
@@ -100,7 +105,7 @@ export class ServiceChargeSetting {
   }
 
   public get ratePercent(): number {
-    return this.#state.ratePpm / (RATE_SCALE_PPM / 100);
+    return Percentage.toPercent(this.#state.ratePpm);
   }
 
   public appliesTo(scope: ChargeScope, guestCount: number | null): boolean {
@@ -114,6 +119,14 @@ export class ServiceChargeSetting {
       return true;
     }
     return guestCount !== null && guestCount >= this.#state.minimumGuests;
+  }
+
+  public activate(updatedAt: string): ServiceChargeSetting {
+    return new ServiceChargeSetting({ ...this.#state, isActive: true, updatedAt });
+  }
+
+  public deactivate(updatedAt: string): ServiceChargeSetting {
+    return new ServiceChargeSetting({ ...this.#state, isActive: false, updatedAt });
   }
 
   // Does not yet branch on `fixedAmountMinor` — no order/total calculation

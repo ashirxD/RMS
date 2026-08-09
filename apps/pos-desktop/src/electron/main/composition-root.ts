@@ -19,6 +19,7 @@ import { createIpcRouter, type IpcRouter } from '@/ipc/main/ipc-router';
 import { registerIpcHandlers } from '@/ipc/main/register-handlers';
 import type { Repositories } from '@/repositories';
 import { createMenuService, type MenuService } from '@/services/menu/menu.service';
+import { createPrinterService, type PrinterService } from '@/services/printer/printer.service';
 import { createSettingsService, type SettingsService } from '@/services/settings/settings.service';
 import { createBackupService, type BackupService } from '@/services/sqlite/backup.service';
 import {
@@ -40,7 +41,13 @@ import {
   createTransactionService,
   type TransactionService,
 } from '@/services/sqlite/transaction.service';
+import {
+  createSystemSettingsService,
+  type SystemSettingsService,
+} from '@/services/system-settings/system-settings.service';
 import { createSystemService, type SystemService } from '@/services/system/system.service';
+import { createRoleService, type RoleService } from '@/services/user/role.service';
+import { createUserService, type UserService } from '@/services/user/user.service';
 
 import { createAppConfig, type AppConfig } from './config/app-config';
 import { createConsoleLogger } from './logging/console-logger';
@@ -82,6 +89,10 @@ export interface AppContainer {
     readonly system: SystemService;
     readonly settings: SettingsService;
     readonly menu: MenuService;
+    readonly printer: PrinterService;
+    readonly user: UserService;
+    readonly role: RoleService;
+    readonly systemSettings: SystemSettingsService;
   };
   dispose(): void;
 }
@@ -179,7 +190,34 @@ export function createAppContainer(): AppContainer {
     categories: repositories.categories,
     menuItems: repositories.menuItems,
     taxSettings: repositories.taxSettings,
+    printers: repositories.printers,
     settings,
+    transactions,
+    logger,
+  });
+
+  const printer = createPrinterService({
+    printers: repositories.printers,
+    transactions,
+    logger,
+  });
+
+  // One hasher, shared by the seed (which writes the first owner's PIN) and the
+  // user service (which writes every subsequent one).
+  const pinHasher = createPinHasher();
+
+  const user = createUserService({
+    users: repositories.users,
+    roles: repositories.roles,
+    pinHasher,
+    transactions,
+    logger,
+  });
+
+  const role = createRoleService({ roles: repositories.roles });
+
+  const systemSettings = createSystemSettingsService({
+    systemSettings: repositories.systemSettings,
     transactions,
     logger,
   });
@@ -187,7 +225,7 @@ export function createAppContainer(): AppContainer {
   const seed = createSeedService({
     repositories,
     transactions,
-    pinHasher: createPinHasher(),
+    pinHasher,
     logger,
     defaults: {
       restaurantName: 'My Restaurant',
@@ -249,7 +287,7 @@ export function createAppContainer(): AppContainer {
     mainWindow,
     database: { connection, transactions, migrations, seed, health, backups, restore, bootstrap },
     repositories,
-    services: { system, settings, menu },
+    services: { system, settings, menu, printer, user, role, systemSettings },
 
     dispose(): void {
       logger.info('Disposing application container');

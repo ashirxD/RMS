@@ -1,13 +1,13 @@
 import {
   APP_ERROR_CODES,
   CHARGE_SCOPES,
-  RATE_SCALE_PPM,
   type ChargeScope,
   type TaxSettingDto,
 } from '@rms/shared-types';
 import { AppError } from '@rms/shared-utils';
 
 import type { Money, TaxSplit } from '../money/money';
+import { Percentage } from '../money/percentage';
 import { ROUNDING_MODES, type RoundingMode } from '../money/rounding';
 
 interface TaxSettingState {
@@ -22,9 +22,6 @@ interface TaxSettingState {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-/** 100% expressed in ppm. A rate above this is almost certainly a data error. */
-const MAX_RATE_PPM = RATE_SCALE_PPM;
 
 /**
  * One tax rate.
@@ -41,7 +38,7 @@ export class TaxSetting {
   }
 
   public static create(state: TaxSettingState): TaxSetting {
-    if (!Number.isSafeInteger(state.ratePpm) || state.ratePpm < 0 || state.ratePpm > MAX_RATE_PPM) {
+    if (!Percentage.isValidPpm(state.ratePpm)) {
       throw new AppError(
         APP_ERROR_CODES.SETTINGS_INVALID,
         'A tax rate must be between 0% and 100%.',
@@ -78,7 +75,7 @@ export class TaxSetting {
 
   /** Human-readable percentage, e.g. `8.875` for 88_750 ppm. */
   public get ratePercent(): number {
-    return this.#state.ratePpm / (RATE_SCALE_PPM / 100);
+    return Percentage.toPercent(this.#state.ratePpm);
   }
 
   public appliesTo(scope: ChargeScope): boolean {
@@ -86,6 +83,14 @@ export class TaxSetting {
       this.#state.isActive &&
       (this.#state.scope === CHARGE_SCOPES.ALL || this.#state.scope === scope)
     );
+  }
+
+  public activate(updatedAt: string): TaxSetting {
+    return new TaxSetting({ ...this.#state, isActive: true, updatedAt });
+  }
+
+  public deactivate(updatedAt: string): TaxSetting {
+    return new TaxSetting({ ...this.#state, isActive: false, updatedAt });
   }
 
   /**

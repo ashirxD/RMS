@@ -1,4 +1,4 @@
-import { APP_ERROR_CODES } from '@rms/shared-types';
+import { APP_ERROR_CODES, type RoleDto } from '@rms/shared-types';
 import { AppError } from '@rms/shared-utils';
 
 import type { Permission } from './permissions';
@@ -46,5 +46,9 @@ export class Role {
 
   public can(permission: Permission): boolean {
     return this.#state.permissions.includes(permission);
+  }
+
+  public toDto(): RoleDto {
+    return { ...this.#state };
   }
 }

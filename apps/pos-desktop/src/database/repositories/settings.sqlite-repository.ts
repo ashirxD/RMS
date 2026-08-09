@@ -206,6 +206,18 @@ export function createServiceChargeSqliteRepository(
       );
     },
 
+    findById(id: string): ServiceChargeSetting | null {
+      const row = prepared(
+        getDb(),
+        `SELECT ${CHARGE_COLUMNS} FROM ${TABLES.SERVICE_CHARGE_SETTINGS} WHERE id = ?`,
+      ).get(id);
+      return row === undefined
+        ? null
+        : toServiceCharge(
+            parseRow(serviceChargeSettingRowSchema, row, TABLES.SERVICE_CHARGE_SETTINGS),
+          );
+    },
+
     insert(record: ServiceChargeSettingDto): void {
       prepared(
         getDb(),

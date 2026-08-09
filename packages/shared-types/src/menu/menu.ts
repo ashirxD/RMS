@@ -104,6 +104,14 @@ export interface CreateMenuItemInput {
   readonly preparationSeconds?: number | null | undefined;
   readonly sortOrder?: number | undefined;
   readonly colorHex?: string | null | undefined;
+  /* --- Sprint 3A additions (all optional, defaulted by the domain) -------- */
+  readonly barcode?: string | null | undefined;
+  readonly costPriceMinor?: number | null | undefined;
+  readonly imagePath?: string | null | undefined;
+  readonly isFeatured?: boolean | undefined;
+  readonly size?: string | null | undefined;
+  /** References `printers.id`; the service checks it exists and has role `kitchen`. */
+  readonly kitchenPrinterId?: string | null | undefined;
 }
 
 export interface UpdateMenuItemInput extends CreateMenuItemInput {
@@ -118,6 +126,11 @@ export interface CreateCategoryInput {
   readonly description?: string | null | undefined;
   readonly colorHex?: string | null | undefined;
   readonly sortOrder?: number | undefined;
+  /* --- Sprint 3A additions (all optional, defaulted by the domain) -------- */
+  readonly imagePath?: string | null | undefined;
+  /** A short emoji, e.g. `"🍔"`. */
+  readonly icon?: string | null | undefined;
+  readonly isVisible?: boolean | undefined;
 }
 
 export interface UpdateCategoryInput extends CreateCategoryInput {

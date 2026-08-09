@@ -29,16 +29,9 @@ export type {
   RoleRecord,
   RoleRepository,
   StoredCredential,
-  UserRecord,
   UserRepository,
 } from './user.repository';
-export { PRINTER_CONNECTION_TYPES, PRINTER_ROLES } from './printer.repository';
-export type {
-  PrinterConnectionType,
-  PrinterRecord,
-  PrinterRepository,
-  PrinterRole,
-} from './printer.repository';
+export type { PrinterRepository } from './printer.repository';
 
 /**
  * The full set, injected into services as one object so the composition root

@@ -7,6 +7,7 @@ import {
 import { AppError } from '@rms/shared-utils';
 
 import { Money } from '../money/money';
+import { PhoneNumber } from './phone-number';
 
 interface RestaurantSettingsState {
   readonly id: string;
@@ -34,6 +35,13 @@ interface RestaurantSettingsState {
   readonly isActive: boolean;
 }
 
+const MAX_RECEIPT_TEXT_LENGTH = 1000;
+const MAX_BRANCH_NAME_LENGTH = 80;
+const MIN_TAX_IDENTIFIER_LENGTH = 3;
+const MAX_TAX_IDENTIFIER_LENGTH = 32;
+/** Permissive on purpose: STRN, GSTIN, VAT and ABN formats all differ by country. */
+const TAX_IDENTIFIER_PATTERN = /^[A-Za-z0-9\-\s]+$/;
+
 /**
  * The trading configuration of this installation. Exactly one exists.
  *
@@ -50,25 +58,100 @@ export class RestaurantSettings {
 
   public static create(state: RestaurantSettingsState): RestaurantSettings {
     RestaurantSettings.assertValidName(state.name);
-    if (!isSupportedCurrency(state.currency)) {
-      throw new AppError(
-        APP_ERROR_CODES.SETTINGS_INVALID,
-        'That currency is not supported by this installation.',
-        { details: { currency: state.currency } },
-      );
-    }
-    if (state.locale.trim().length === 0) {
-      throw new AppError(APP_ERROR_CODES.SETTINGS_INVALID, 'A display locale is required.');
-    }
-    if (state.timezone.trim().length === 0) {
-      throw new AppError(APP_ERROR_CODES.SETTINGS_INVALID, 'A time zone is required.');
-    }
+    RestaurantSettings.assertValidCurrency(state.currency);
+    RestaurantSettings.assertValidLocale(state.locale);
+    RestaurantSettings.assertValidTimezone(state.timezone);
+    RestaurantSettings.assertValidPhoneNumber(state.phone, 'phone number');
+    RestaurantSettings.assertValidPhoneNumber(state.whatsappNumber, 'WhatsApp number');
+    RestaurantSettings.assertValidReceiptText(state.receiptHeader, 'receipt header');
+    RestaurantSettings.assertValidReceiptText(state.receiptFooter, 'receipt footer');
+    RestaurantSettings.assertValidTaxIdentifier(
+      state.taxRegistrationNumber,
+      'tax registration number',
+    );
+    RestaurantSettings.assertValidTaxIdentifier(state.ntn, 'NTN');
+    RestaurantSettings.assertValidBranchName(state.branchName);
     return new RestaurantSettings(state);
   }
 
   public static assertValidName(name: string): void {
     if (name.trim().length === 0) {
       throw new AppError(APP_ERROR_CODES.SETTINGS_INVALID, 'The restaurant name is required.');
+    }
+  }
+
+  public static assertValidCurrency(currency: string): void {
+    if (!isSupportedCurrency(currency)) {
+      throw new AppError(
+        APP_ERROR_CODES.SETTINGS_INVALID,
+        'That currency is not supported by this installation.',
+        { details: { currency } },
+      );
+    }
+  }
+
+  public static assertValidLocale(locale: string): void {
+    if (locale.trim().length === 0) {
+      throw new AppError(APP_ERROR_CODES.SETTINGS_INVALID, 'A display locale is required.');
+    }
+  }
+
+  /** Validated against the IANA zones this installation's own runtime knows, not a hand-maintained list. */
+  public static assertValidTimezone(timezone: string): void {
+    if (timezone.trim().length === 0 || !Intl.supportedValuesOf('timeZone').includes(timezone)) {
+      throw new AppError(APP_ERROR_CODES.SETTINGS_INVALID, 'That time zone is not recognised.');
+    }
+  }
+
+  public static assertValidPhoneNumber(value: string | null, label: string): void {
+    if (value === null) {
+      return;
+    }
+    if (!PhoneNumber.isValid(value)) {
+      throw new AppError(APP_ERROR_CODES.SETTINGS_INVALID, `That ${label} is not valid.`);
+    }
+  }
+
+  public static assertValidReceiptText(value: string | null, label: string): void {
+    if (value !== null && value.length > MAX_RECEIPT_TEXT_LENGTH) {
+      throw new AppError(
+        APP_ERROR_CODES.SETTINGS_INVALID,
+        `The ${label} must be ${String(MAX_RECEIPT_TEXT_LENGTH)} characters or fewer.`,
+      );
+    }
+  }
+
+  /**
+   * Loose on purpose. Sales-tax registration numbers vary by jurisdiction —
+   * Pakistan's STRN, India's GSTIN, a UK VAT number — and this installation
+   * supports 30 currencies' worth of them, so no single fixed pattern fits.
+   * Used for both `taxRegistrationNumber` and `ntn`, which are the same kind
+   * of identifier.
+   */
+  public static assertValidTaxIdentifier(value: string | null, label: string): void {
+    if (value === null) {
+      return;
+    }
+    const trimmed = value.trim();
+    if (
+      trimmed.length < MIN_TAX_IDENTIFIER_LENGTH ||
+      trimmed.length > MAX_TAX_IDENTIFIER_LENGTH ||
+      !TAX_IDENTIFIER_PATTERN.test(trimmed)
+    ) {
+      throw new AppError(APP_ERROR_CODES.SETTINGS_INVALID, `That ${label} is not valid.`);
+    }
+  }
+
+  public static assertValidBranchName(branchName: string | null): void {
+    if (branchName === null) {
+      return;
+    }
+    const trimmed = branchName.trim();
+    if (trimmed.length === 0 || trimmed.length > MAX_BRANCH_NAME_LENGTH) {
+      throw new AppError(
+        APP_ERROR_CODES.SETTINGS_INVALID,
+        `A branch name must be between 1 and ${String(MAX_BRANCH_NAME_LENGTH)} characters.`,
+      );
     }
   }
 

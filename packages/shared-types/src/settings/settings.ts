@@ -71,6 +71,54 @@ export interface UpdateRestaurantSettingsInput {
   readonly timezone: string;
   readonly receiptHeader: string | null;
   readonly receiptFooter: string | null;
+  /*
+   * Sprint 3A fields are optional (`| undefined`), not required, so the
+   * currently-shipped `settings:update-restaurant` IPC payload — whose Zod
+   * schema does not send them yet — stays assignable to this contract. The
+   * service preserves the existing stored value for any field a caller omits.
+   */
+  readonly branchName?: string | null | undefined;
+  readonly logoPath?: string | null | undefined;
+  readonly whatsappNumber?: string | null | undefined;
+  readonly ntn?: string | null | undefined;
+  readonly isActive?: boolean | undefined;
+}
+
+/**
+ * Optional fields spell `| undefined` for the same reason `CreateMenuItemInput`
+ * does — a Zod `.optional()` produces an explicit `undefined`, not merely an
+ * absent key, under `exactOptionalPropertyTypes`.
+ */
+export interface CreateTaxSettingInput {
+  readonly code: string;
+  readonly name: string;
+  /** Parts per million. 200_000 ppm = 20%. */
+  readonly ratePpm: number;
+  readonly isInclusive: boolean;
+  readonly scope: ChargeScope;
+  readonly sortOrder?: number | undefined;
+}
+
+export interface UpdateTaxSettingInput extends CreateTaxSettingInput {
+  readonly id: string;
+  readonly isActive: boolean;
+}
+
+export interface CreateServiceChargeInput {
+  readonly code: string;
+  readonly name: string;
+  /** Parts per million of the order subtotal. */
+  readonly ratePpm: number;
+  readonly scope: ChargeScope;
+  readonly isTaxable: boolean;
+  readonly minimumGuests?: number | null | undefined;
+  readonly fixedAmountMinor?: number | null | undefined;
+  readonly sortOrder?: number | undefined;
+}
+
+export interface UpdateServiceChargeInput extends CreateServiceChargeInput {
+  readonly id: string;
+  readonly isActive: boolean;
 }
 
 export interface TaxSettingDto {

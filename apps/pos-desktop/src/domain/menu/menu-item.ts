@@ -59,6 +59,10 @@ type MenuItemFactoryState = Omit<
 
 const MAX_NAME_LENGTH = 120;
 
+/** Real barcode formats vary in length (EAN-8 to Code128); this only rejects blanks. */
+const MIN_BARCODE_LENGTH = 1;
+const MAX_BARCODE_LENGTH = 64;
+
 /** Quantities are integers scaled by this factor. 500 milli-units = 0.5. */
 export const QUANTITY_SCALE = 1000;
 
@@ -87,11 +91,17 @@ export class MenuItem {
         'An item sold by weight must use a weight or volume unit of measure.',
       );
     }
+    const barcode = state.barcode ?? null;
+    const kitchenPrinterId = state.kitchenPrinterId ?? null;
+    MenuItem.assertValidBarcode(barcode);
+    MenuItem.assertValidPreparationSeconds(state.preparationSeconds);
+    MenuItem.assertValidSortOrder(state.sortOrder);
+    MenuItem.assertValidKitchenPrinterId(kitchenPrinterId);
     return new MenuItem({
       ...state,
-      barcode: state.barcode ?? null,
+      barcode,
       costPriceMinor,
-      kitchenPrinterId: state.kitchenPrinterId ?? null,
+      kitchenPrinterId,
       isFeatured: state.isFeatured ?? false,
       imagePath: state.imagePath ?? null,
       size: state.size ?? null,
@@ -105,6 +115,50 @@ export class MenuItem {
         APP_ERROR_CODES.MENU_INVALID,
         `An item name must be between 1 and ${String(MAX_NAME_LENGTH)} characters.`,
       );
+    }
+  }
+
+  public static assertValidBarcode(barcode: string | null): void {
+    if (barcode === null) {
+      return;
+    }
+    const trimmed = barcode.trim();
+    if (trimmed.length < MIN_BARCODE_LENGTH || trimmed.length > MAX_BARCODE_LENGTH) {
+      throw new AppError(APP_ERROR_CODES.MENU_INVALID, 'That barcode is not valid.');
+    }
+  }
+
+  public static assertValidPreparationSeconds(preparationSeconds: number | null): void {
+    if (
+      preparationSeconds !== null &&
+      (!Number.isSafeInteger(preparationSeconds) || preparationSeconds < 0)
+    ) {
+      throw new AppError(
+        APP_ERROR_CODES.MENU_INVALID,
+        'Preparation time must be a whole number of seconds, zero or more.',
+      );
+    }
+  }
+
+  public static assertValidSortOrder(sortOrder: number): void {
+    if (!Number.isSafeInteger(sortOrder) || sortOrder < 0) {
+      throw new AppError(
+        APP_ERROR_CODES.MENU_INVALID,
+        'Display order must be a whole number of zero or more.',
+      );
+    }
+  }
+
+  /**
+   * Shape only — a printer with this id may not exist, or may not have
+   * `role: 'kitchen'`. Confirming that needs the printer repository, which
+   * the domain layer never touches; that check belongs to whichever service
+   * creates or updates a menu item, mirroring how `taxSettingId` is verified
+   * today.
+   */
+  public static assertValidKitchenPrinterId(kitchenPrinterId: string | null): void {
+    if (kitchenPrinterId !== null && kitchenPrinterId.trim().length === 0) {
+      throw new AppError(APP_ERROR_CODES.MENU_INVALID, 'That kitchen printer is not valid.');
     }
   }
 
@@ -178,6 +232,10 @@ export class MenuItem {
 
   public withAvailability(isAvailable: boolean, updatedAt: string): MenuItem {
     return new MenuItem({ ...this.#state, isAvailable, updatedAt });
+  }
+
+  public withFeatured(isFeatured: boolean, updatedAt: string): MenuItem {
+    return new MenuItem({ ...this.#state, isFeatured, updatedAt });
   }
 
   public toDto(): MenuItemDto {

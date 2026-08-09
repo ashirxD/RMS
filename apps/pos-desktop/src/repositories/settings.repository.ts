@@ -25,6 +25,7 @@ export interface TaxSettingRepository {
 
 export interface ServiceChargeSettingRepository {
   findAll(): readonly ServiceChargeSetting[];
+  findById(id: string): ServiceChargeSetting | null;
   insert(record: ServiceChargeSettingDto): void;
   update(record: ServiceChargeSettingDto): void;
 }

@@ -1,10 +1,11 @@
+import type { UserDto } from '@rms/shared-types';
+
 import type { Role } from '@/domain/user/role';
 import type { User } from '@/domain/user/user';
 import type {
   RoleRecord,
   RoleRepository,
   StoredCredential,
-  UserRecord,
   UserRepository,
 } from '@/repositories/user.repository';
 
@@ -38,6 +39,13 @@ export function createRoleSqliteRepository(getDb: DatabaseAccessor): RoleReposit
       return parseRows(roleRowSchema, rows, TABLES.ROLES).map(toRole);
     },
 
+    findById(id: string): Role | null {
+      const row = prepared(getDb(), `SELECT ${ROLE_COLUMNS} FROM ${TABLES.ROLES} WHERE id = ?`).get(
+        id,
+      );
+      return row === undefined ? null : toRole(parseRow(roleRowSchema, row, TABLES.ROLES));
+    },
+
     findByCode(code: string): Role | null {
       const row = prepared(
         getDb(),
@@ -65,6 +73,10 @@ export function createRoleSqliteRepository(getDb: DatabaseAccessor): RoleReposit
 }
 
 export function createUserSqliteRepository(getDb: DatabaseAccessor): UserRepository {
+  function mapRow(row: unknown): User {
+    return toUser(parseRow(userRowSchema, row, TABLES.USERS));
+  }
+
   return {
     findAllActive(): readonly User[] {
       const rows = prepared(
@@ -75,13 +87,21 @@ export function createUserSqliteRepository(getDb: DatabaseAccessor): UserReposit
       return parseRows(userRowSchema, rows, TABLES.USERS).map(toUser);
     },
 
+    findById(id: string): User | null {
+      const row = prepared(
+        getDb(),
+        `SELECT ${USER_COLUMNS} FROM ${TABLES.USERS} WHERE id = ? AND deleted_at IS NULL`,
+      ).get(id);
+      return row === undefined ? null : mapRow(row);
+    },
+
     findByEmployeeCode(employeeCode: string): User | null {
       const row = prepared(
         getDb(),
         `SELECT ${USER_COLUMNS} FROM ${TABLES.USERS}
           WHERE employee_code = ? AND deleted_at IS NULL`,
       ).get(employeeCode);
-      return row === undefined ? null : toUser(parseRow(userRowSchema, row, TABLES.USERS));
+      return row === undefined ? null : mapRow(row);
     },
 
     findCredential(userId: string): StoredCredential | null {
@@ -97,7 +117,7 @@ export function createUserSqliteRepository(getDb: DatabaseAccessor): UserReposit
       return { userId: parsed.id, pinHash: parsed.pin_hash, pinSalt: parsed.pin_salt };
     },
 
-    insert(record: UserRecord, credential: Omit<StoredCredential, 'userId'>): void {
+    insert(record: UserDto, credential: Omit<StoredCredential, 'userId'>): void {
       prepared(
         getDb(),
         `INSERT INTO ${TABLES.USERS}
@@ -118,6 +138,51 @@ export function createUserSqliteRepository(getDb: DatabaseAccessor): UserReposit
         updatedAt: record.updatedAt,
         displayName: record.displayName,
       });
+    },
+
+    update(record: UserDto): void {
+      // last_login_at is deliberately excluded — recordLogin() owns it, the
+      // same separation findCredential already keeps from the general read.
+      prepared(
+        getDb(),
+        `UPDATE ${TABLES.USERS}
+            SET role_id = @roleId, employee_code = @employeeCode, full_name = @fullName,
+                display_name = @displayName, is_active = @isActive, updated_at = @updatedAt
+          WHERE id = @id AND deleted_at IS NULL`,
+      ).run({
+        id: record.id,
+        roleId: record.roleId,
+        employeeCode: record.employeeCode,
+        fullName: record.fullName,
+        displayName: record.displayName,
+        isActive: toSqliteBoolean(record.isActive),
+        updatedAt: record.updatedAt,
+      });
+    },
+
+    updateCredential(
+      userId: string,
+      credential: Omit<StoredCredential, 'userId'>,
+      updatedAt: string,
+    ): void {
+      prepared(
+        getDb(),
+        `UPDATE ${TABLES.USERS} SET pin_hash = @pinHash, pin_salt = @pinSalt, updated_at = @updatedAt
+          WHERE id = @userId AND deleted_at IS NULL`,
+      ).run({
+        userId,
+        pinHash: credential.pinHash,
+        pinSalt: credential.pinSalt,
+        updatedAt,
+      });
+    },
+
+    softDelete(id: string, deletedAt: string): void {
+      prepared(
+        getDb(),
+        `UPDATE ${TABLES.USERS} SET deleted_at = ?, updated_at = ?
+          WHERE id = ? AND deleted_at IS NULL`,
+      ).run(deletedAt, deletedAt, id);
     },
 
     recordLogin(userId: string, at: string): void {
