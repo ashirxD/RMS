@@ -27,6 +27,31 @@ export const IPC_CHANNELS = {
   DATABASE_RUN_DEEP_CHECK: 'database:run-deep-check',
   DATABASE_CREATE_BACKUP: 'database:create-backup',
   DATABASE_LIST_BACKUPS: 'database:list-backups',
+
+  SETTINGS_CREATE_TAX_SETTING: 'settings:create-tax-setting',
+  SETTINGS_UPDATE_TAX_SETTING: 'settings:update-tax-setting',
+  SETTINGS_CREATE_SERVICE_CHARGE: 'settings:create-service-charge',
+  SETTINGS_UPDATE_SERVICE_CHARGE: 'settings:update-service-charge',
+
+  PRINTER_LIST: 'printer:list',
+  PRINTER_CREATE: 'printer:create',
+  PRINTER_UPDATE: 'printer:update',
+  PRINTER_SET_DEFAULT: 'printer:set-default',
+
+  USER_LIST: 'user:list',
+  USER_CREATE: 'user:create',
+  USER_UPDATE: 'user:update',
+  USER_ACTIVATE: 'user:activate',
+  USER_DEACTIVATE: 'user:deactivate',
+  USER_RESET_PIN: 'user:reset-pin',
+
+  ROLE_LIST: 'role:list',
+
+  SYSTEM_SETTINGS_GET_ALL: 'system-settings:get-all',
+  SYSTEM_SETTINGS_UPDATE: 'system-settings:update',
+
+  MEDIA_SAVE_IMAGE: 'media:save-image',
+  MEDIA_READ_IMAGE: 'media:read-image',
 } as const satisfies Readonly<Record<string, IpcChannel>>;
 
 export type IpcChannelName = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

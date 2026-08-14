@@ -1,4 +1,5 @@
 import type { BackupDto, BackupListDto, DatabaseStatusDto } from '../database/database';
+import type { SavedImageDto, SaveImageInput } from '../media/media';
 import type {
   CreateCategoryInput,
   CreateMenuItemInput,
@@ -7,8 +8,29 @@ import type {
   UpdateCategoryInput,
   UpdateMenuItemInput,
 } from '../menu/menu';
-import type { SettingsSnapshotDto, UpdateRestaurantSettingsInput } from '../settings/settings';
+import type { CreatePrinterInput, PrinterDto, UpdatePrinterInput } from '../printer/printer';
+import type {
+  CreateServiceChargeInput,
+  CreateTaxSettingInput,
+  ServiceChargeSettingDto,
+  SettingsSnapshotDto,
+  TaxSettingDto,
+  UpdateRestaurantSettingsInput,
+  UpdateServiceChargeInput,
+  UpdateTaxSettingInput,
+} from '../settings/settings';
+import type {
+  SystemSettingsDto,
+  UpdateSystemSettingsInput,
+} from '../system-settings/system-settings';
 import type { AppInfo } from '../system/app-info';
+import type {
+  CreateUserInput,
+  ResetUserPinInput,
+  RoleDto,
+  UpdateUserInput,
+  UserDto,
+} from '../user/user';
 
 /**
  * The single source of truth for every message that may cross the Electron
@@ -100,6 +122,106 @@ export interface IpcContract {
   'database:list-backups': {
     readonly request: undefined;
     readonly response: BackupListDto;
+  };
+
+  /* --- Tax and service-charge configuration ------------------------------- */
+
+  'settings:create-tax-setting': {
+    readonly request: CreateTaxSettingInput;
+    readonly response: TaxSettingDto;
+  };
+  'settings:update-tax-setting': {
+    readonly request: UpdateTaxSettingInput;
+    readonly response: TaxSettingDto;
+  };
+  'settings:create-service-charge': {
+    readonly request: CreateServiceChargeInput;
+    readonly response: ServiceChargeSettingDto;
+  };
+  'settings:update-service-charge': {
+    readonly request: UpdateServiceChargeInput;
+    readonly response: ServiceChargeSettingDto;
+  };
+
+  /* --- Printer configuration ---------------------------------------------- */
+
+  'printer:list': {
+    readonly request: undefined;
+    readonly response: readonly PrinterDto[];
+  };
+  'printer:create': {
+    readonly request: CreatePrinterInput;
+    readonly response: PrinterDto;
+  };
+  'printer:update': {
+    readonly request: UpdatePrinterInput;
+    readonly response: PrinterDto;
+  };
+  'printer:set-default': {
+    readonly request: { readonly id: string };
+    readonly response: PrinterDto;
+  };
+
+  /* --- Staff -------------------------------------------------------------- */
+
+  // Note: there is no `user:soft-delete`. The approved UI plan specifies a
+  // deactivate action and no delete, so the service method stays main-process
+  // only. `user:activate` is the counterpart that keeps a deactivated account
+  // recoverable — the whole point of listing inactive staff.
+  'user:list': {
+    readonly request: undefined;
+    readonly response: readonly UserDto[];
+  };
+  'user:create': {
+    readonly request: CreateUserInput;
+    readonly response: UserDto;
+  };
+  'user:update': {
+    readonly request: UpdateUserInput;
+    readonly response: UserDto;
+  };
+  'user:activate': {
+    readonly request: { readonly id: string };
+    readonly response: UserDto;
+  };
+  'user:deactivate': {
+    readonly request: { readonly id: string };
+    readonly response: UserDto;
+  };
+  'user:reset-pin': {
+    readonly request: ResetUserPinInput;
+    readonly response: undefined;
+  };
+
+  'role:list': {
+    readonly request: undefined;
+    readonly response: readonly RoleDto[];
+  };
+
+  /* --- Operational preferences -------------------------------------------- */
+
+  'system-settings:get-all': {
+    readonly request: undefined;
+    readonly response: SystemSettingsDto;
+  };
+  'system-settings:update': {
+    readonly request: UpdateSystemSettingsInput;
+    readonly response: SystemSettingsDto;
+  };
+
+  /* --- Media --------------------------------------------------------------- */
+
+  // Images cross as base64 data URIs, never as filesystem paths. The renderer
+  // produces one from a standard `<input type="file">` + `FileReader`, so no
+  // native dialog — and no new Electron surface — is required.
+  'media:save-image': {
+    readonly request: SaveImageInput;
+    readonly response: SavedImageDto;
+  };
+  'media:read-image': {
+    readonly request: { readonly path: string };
+    /** `null` when the stored file is gone or no longer readable as an image. */
+    readonly response: string | null;
   };
 }
 

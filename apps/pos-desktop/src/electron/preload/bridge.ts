@@ -4,15 +4,26 @@ import {
   IPC_CHANNELS,
   type CreateCategoryInput,
   type CreateMenuItemInput,
+  type CreatePrinterInput,
+  type CreateServiceChargeInput,
+  type CreateTaxSettingInput,
+  type CreateUserInput,
   type IpcChannel,
   type IpcRequest,
   type IpcResponse,
   type IpcResult,
+  type ResetUserPinInput,
   type RmsBridge,
+  type SaveImageInput,
   type SetItemAvailabilityInput,
   type UpdateCategoryInput,
   type UpdateMenuItemInput,
+  type UpdatePrinterInput,
   type UpdateRestaurantSettingsInput,
+  type UpdateServiceChargeInput,
+  type UpdateSystemSettingsInput,
+  type UpdateTaxSettingInput,
+  type UpdateUserInput,
 } from '@rms/shared-types';
 
 /**
@@ -64,6 +75,14 @@ export function createBridge(): RmsBridge {
       getSnapshot: () => invoke(IPC_CHANNELS.SETTINGS_GET_SNAPSHOT),
       updateRestaurant: (input: UpdateRestaurantSettingsInput) =>
         invoke(IPC_CHANNELS.SETTINGS_UPDATE_RESTAURANT, input),
+      createTaxSetting: (input: CreateTaxSettingInput) =>
+        invoke(IPC_CHANNELS.SETTINGS_CREATE_TAX_SETTING, input),
+      updateTaxSetting: (input: UpdateTaxSettingInput) =>
+        invoke(IPC_CHANNELS.SETTINGS_UPDATE_TAX_SETTING, input),
+      createServiceCharge: (input: CreateServiceChargeInput) =>
+        invoke(IPC_CHANNELS.SETTINGS_CREATE_SERVICE_CHARGE, input),
+      updateServiceCharge: (input: UpdateServiceChargeInput) =>
+        invoke(IPC_CHANNELS.SETTINGS_UPDATE_SERVICE_CHARGE, input),
     }),
 
     menu: Object.freeze({
@@ -86,6 +105,38 @@ export function createBridge(): RmsBridge {
       runDeepCheck: () => invoke(IPC_CHANNELS.DATABASE_RUN_DEEP_CHECK),
       createBackup: () => invoke(IPC_CHANNELS.DATABASE_CREATE_BACKUP),
       listBackups: () => invoke(IPC_CHANNELS.DATABASE_LIST_BACKUPS),
+    }),
+
+    printer: Object.freeze({
+      list: () => invoke(IPC_CHANNELS.PRINTER_LIST),
+      create: (input: CreatePrinterInput) => invoke(IPC_CHANNELS.PRINTER_CREATE, input),
+      update: (input: UpdatePrinterInput) => invoke(IPC_CHANNELS.PRINTER_UPDATE, input),
+      setDefault: (input: { readonly id: string }) =>
+        invoke(IPC_CHANNELS.PRINTER_SET_DEFAULT, input),
+    }),
+
+    user: Object.freeze({
+      list: () => invoke(IPC_CHANNELS.USER_LIST),
+      create: (input: CreateUserInput) => invoke(IPC_CHANNELS.USER_CREATE, input),
+      update: (input: UpdateUserInput) => invoke(IPC_CHANNELS.USER_UPDATE, input),
+      activate: (input: { readonly id: string }) => invoke(IPC_CHANNELS.USER_ACTIVATE, input),
+      deactivate: (input: { readonly id: string }) => invoke(IPC_CHANNELS.USER_DEACTIVATE, input),
+      resetPin: (input: ResetUserPinInput) => invoke(IPC_CHANNELS.USER_RESET_PIN, input),
+    }),
+
+    role: Object.freeze({
+      list: () => invoke(IPC_CHANNELS.ROLE_LIST),
+    }),
+
+    systemSettings: Object.freeze({
+      getAll: () => invoke(IPC_CHANNELS.SYSTEM_SETTINGS_GET_ALL),
+      update: (input: UpdateSystemSettingsInput) =>
+        invoke(IPC_CHANNELS.SYSTEM_SETTINGS_UPDATE, input),
+    }),
+
+    media: Object.freeze({
+      saveImage: (input: SaveImageInput) => invoke(IPC_CHANNELS.MEDIA_SAVE_IMAGE, input),
+      readImage: (input: { readonly path: string }) => invoke(IPC_CHANNELS.MEDIA_READ_IMAGE, input),
     }),
   });
 }

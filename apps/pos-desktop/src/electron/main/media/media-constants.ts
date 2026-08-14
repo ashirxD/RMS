@@ -9,13 +9,12 @@
  * documented for migrations before moving them under `src/database/`.
  */
 
-export const MEDIA_KINDS = {
-  LOGO: 'logo',
-  CATEGORY: 'category',
-  MENU_ITEM: 'menu-item',
-} as const;
-
-export type MediaKind = (typeof MEDIA_KINDS)[keyof typeof MEDIA_KINDS];
+/*
+ * `MEDIA_KINDS` / `MediaKind` used to live here. They moved to
+ * `@rms/shared-types` when the IPC boundary needed the renderer to name a kind
+ * — the same move `PRINTER_ROLES` made. Everything below is main-process-only
+ * and stays put.
+ */
 
 /**
  * 5 MB. A ceiling against an accidental multi-hundred-megabyte upload, not a

@@ -15,12 +15,34 @@ const colorHex = z
 
 const unitOfMeasure = z.enum(['each', 'gram', 'kilogram', 'millilitre', 'litre']);
 
+/**
+ * A stored media reference, as returned by `media:save-image`.
+ *
+ * Bounded but not pattern-matched: `MediaService` is the authority on what a
+ * valid reference is, and it refuses anything escaping the media root.
+ */
+const mediaPath = z.string().trim().max(500).nullable().optional();
+
+/*
+ * Sprint 3A fields must be declared here or Zod silently strips them.
+ *
+ * `z.object()` drops unknown keys by default, and every one of these is
+ * optional — so an omitted declaration does not fail the parse, it quietly
+ * deletes the value on its way to the service, where "absent" then means
+ * "preserve what is stored". The field becomes unreachable from the renderer
+ * with nothing failing anywhere. TypeScript cannot catch it either: the
+ * stripped output is still assignable to the input type.
+ */
 const createCategorySchema = z.object({
   name: z.string().trim().min(1).max(80),
   parentId: identifier.nullable().optional(),
   description: z.string().max(500).nullable().optional(),
   colorHex,
   sortOrder: z.number().int().min(0).optional(),
+  imagePath: mediaPath,
+  /** A short emoji. Length-bounded only; a restaurant may pick any glyph. */
+  icon: z.string().max(16).nullable().optional(),
+  isVisible: z.boolean().optional(),
 });
 
 const updateCategorySchema = createCategorySchema.extend({
@@ -43,6 +65,14 @@ const createItemSchema = z.object({
   preparationSeconds: z.number().int().min(0).max(86_400).nullable().optional(),
   sortOrder: z.number().int().min(0).optional(),
   colorHex,
+  /* --- Sprint 3A fields; see the note above `createCategorySchema` --------- */
+  barcode: z.string().max(64).nullable().optional(),
+  costPriceMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable().optional(),
+  imagePath: mediaPath,
+  isFeatured: z.boolean().optional(),
+  size: z.string().max(40).nullable().optional(),
+  /** The service checks it exists and is actually a kitchen printer. */
+  kitchenPrinterId: identifier.nullable().optional(),
 });
 
 const updateItemSchema = createItemSchema.extend({

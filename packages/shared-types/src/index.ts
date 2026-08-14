@@ -50,6 +50,9 @@ export type {
   UpdateTaxSettingInput,
 } from './settings/settings';
 
+export { MEDIA_KINDS } from './media/media';
+export type { MediaKind, SavedImageDto, SaveImageInput } from './media/media';
+
 export { PRINTER_CONNECTION_TYPES, PRINTER_ROLES } from './printer/printer';
 export type {
   CreatePrinterInput,
@@ -96,8 +99,13 @@ export type { IpcResult } from './ipc/envelope';
 export { BRIDGE_NAMESPACE } from './ipc/bridge';
 export type {
   DatabaseBridge,
+  MediaBridge,
   MenuBridge,
+  PrinterBridge,
   RmsBridge,
+  RoleBridge,
   SettingsBridge,
   SystemBridge,
+  SystemSettingsBridge,
+  UserBridge,
 } from './ipc/bridge';

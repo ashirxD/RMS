@@ -281,6 +281,11 @@ export function createAppContainer(): AppContainer {
     healthCheckService: health,
     backupService: backups,
     systemSettings: repositories.systemSettings,
+    printerService: printer,
+    userService: user,
+    roleService: role,
+    systemSettingsService: systemSettings,
+    mediaService: media,
   });
 
   /* --- Presentation -------------------------------------------------------- */

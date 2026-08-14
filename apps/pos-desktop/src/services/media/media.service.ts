@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 
-import { APP_ERROR_CODES } from '@rms/shared-types';
+import { APP_ERROR_CODES, type SavedImageDto, type SaveImageInput } from '@rms/shared-types';
 import { AppError, createId } from '@rms/shared-utils';
 
 import type { Logger } from '@/electron/main/logging/logger';
@@ -10,7 +10,6 @@ import {
   IMAGE_FORMAT_EXTENSIONS,
   IMAGE_FORMAT_MIME_TYPES,
   MAX_IMAGE_BYTES,
-  type MediaKind,
 } from '@/electron/main/media/media-constants';
 
 export interface MediaServiceDependencies {
@@ -21,19 +20,6 @@ export interface MediaServiceDependencies {
    */
   readonly mediaDirectory: string;
   readonly logger: Logger;
-}
-
-export interface SaveImageInput {
-  /** `data:<mime>;base64,<payload>`. The declared mime is never trusted. */
-  readonly dataUri: string;
-  readonly kind: MediaKind;
-}
-
-export interface SavedImageDto {
-  /** Stored reference, relative to the media root: `<kind>/<uuidv7>.<ext>`. */
-  readonly path: string;
-  /** Canonical data URI of what was actually written, for immediate preview. */
-  readonly dataUri: string;
 }
 
 /**

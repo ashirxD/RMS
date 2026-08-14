@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { app } from 'electron';
 
-import type { MediaKind } from './media/media-constants';
+import type { MediaKind } from '@rms/shared-types';
 
 /**
  * Filesystem layout of the built application, resolved relative to the compiled
