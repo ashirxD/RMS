@@ -123,6 +123,25 @@ export function createMenuService(dependencies: MenuServiceDependencies): MenuSe
     return trimmed.length === 0 ? null : trimmed;
   }
 
+  /**
+   * Partial-update semantics, applied uniformly across every editable field.
+   *
+   * An **omitted** field (`undefined`) keeps whatever is stored; an **explicit
+   * `null`** clears it. `??` cannot express that distinction — it treats a
+   * deliberate `null` as "not supplied", which makes clearing a nullable field
+   * impossible while silently wiping any field the caller simply did not send.
+   * That is how an uploaded image used to disappear on an unrelated edit.
+   */
+  function patch<T>(supplied: T | undefined, current: T): T {
+    // An `if`, not a ternary: `prefer-nullish-coalescing` cannot tell that `T`
+    // may itself include `null` here and would suggest `??`, which is precisely
+    // the collapse this helper exists to prevent.
+    if (supplied === undefined) {
+      return current;
+    }
+    return supplied;
+  }
+
   /** Rebuild a `MenuItem` from its DTO, re-materialising `price` as `Money`. */
   function rehydrateItem(
     existing: MenuItem,
@@ -192,14 +211,14 @@ export function createMenuService(dependencies: MenuServiceDependencies): MenuSe
         const current = existing.toDto();
         const next = Category.create({
           ...current,
-          parentId: input.parentId ?? null,
+          parentId: patch(input.parentId, current.parentId),
           name: input.name.trim(),
-          description: input.description ?? null,
-          colorHex: input.colorHex ?? null,
-          imagePath: input.imagePath !== undefined ? input.imagePath : current.imagePath,
-          icon: input.icon !== undefined ? input.icon : current.icon,
-          isVisible: input.isVisible ?? current.isVisible,
-          sortOrder: input.sortOrder ?? current.sortOrder,
+          description: patch(input.description, current.description),
+          colorHex: patch(input.colorHex, current.colorHex),
+          imagePath: patch(input.imagePath, current.imagePath),
+          icon: patch(input.icon, current.icon),
+          isVisible: patch(input.isVisible, current.isVisible),
+          sortOrder: patch(input.sortOrder, current.sortOrder),
           isActive: input.isActive,
           updatedAt: nowIso(),
         });
@@ -303,35 +322,43 @@ export function createMenuService(dependencies: MenuServiceDependencies): MenuSe
 
     updateItem(input: UpdateMenuItemInput): MenuDto {
       const currency = dependencies.settings.currency();
-      const kitchenPrinterId = normaliseOptional(input.kitchenPrinterId);
 
       dependencies.transactions.run(() => {
         const existing = requireItem(input.id);
+        const current = existing.toDto();
         requireCategory(input.categoryId);
-        assertTaxExists(input.taxSettingId);
+
+        // Resolved against the stored values first, so the existence checks
+        // run on what will actually be persisted rather than on the raw input.
+        const taxSettingId = patch(input.taxSettingId, current.taxSettingId);
+        const kitchenPrinterId =
+          input.kitchenPrinterId !== undefined
+            ? normaliseOptional(input.kitchenPrinterId)
+            : current.kitchenPrinterId;
+        assertTaxExists(taxSettingId);
         assertKitchenPrinterExists(kitchenPrinterId);
 
         const next = MenuItem.create({
-          ...existing.toDto(),
+          ...current,
           categoryId: input.categoryId,
-          sku: normaliseOptional(input.sku),
-          barcode: normaliseOptional(input.barcode),
+          sku: input.sku !== undefined ? normaliseOptional(input.sku) : current.sku,
+          barcode: input.barcode !== undefined ? normaliseOptional(input.barcode) : current.barcode,
           name: input.name.trim(),
-          description: input.description ?? null,
+          description: patch(input.description, current.description),
           price: Money.of(input.priceMinor, currency),
-          costPriceMinor: input.costPriceMinor ?? null,
-          taxSettingId: input.taxSettingId ?? null,
+          costPriceMinor: patch(input.costPriceMinor, current.costPriceMinor),
+          taxSettingId,
           kitchenPrinterId,
-          unitOfMeasure: input.unitOfMeasure ?? existing.unitOfMeasure,
-          isSoldByWeight: input.isSoldByWeight ?? existing.isSoldByWeight,
+          unitOfMeasure: patch(input.unitOfMeasure, current.unitOfMeasure),
+          isSoldByWeight: patch(input.isSoldByWeight, current.isSoldByWeight),
           isAvailable: input.isAvailable,
           isActive: input.isActive,
-          isFeatured: input.isFeatured ?? existing.isFeatured,
-          preparationSeconds: input.preparationSeconds ?? null,
-          sortOrder: input.sortOrder ?? existing.sortOrder,
-          colorHex: input.colorHex ?? null,
-          imagePath: input.imagePath ?? null,
-          size: input.size ?? null,
+          isFeatured: patch(input.isFeatured, current.isFeatured),
+          preparationSeconds: patch(input.preparationSeconds, current.preparationSeconds),
+          sortOrder: patch(input.sortOrder, current.sortOrder),
+          colorHex: patch(input.colorHex, current.colorHex),
+          imagePath: patch(input.imagePath, current.imagePath),
+          size: patch(input.size, current.size),
           updatedAt: nowIso(),
         });
         dependencies.menuItems.update(next.toDto());

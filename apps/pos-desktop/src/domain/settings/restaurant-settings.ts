@@ -43,6 +43,21 @@ const MAX_TAX_IDENTIFIER_LENGTH = 32;
 const TAX_IDENTIFIER_PATTERN = /^[A-Za-z0-9\-\s]+$/;
 
 /**
+ * True when ICU recognises the identifier — IANA Link (alias) names included.
+ *
+ * Constructing the formatter *is* the check: ICU throws `RangeError` for an
+ * unknown zone and succeeds for every real one. The instance is discarded.
+ */
+function isKnownTimeZone(timezone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The trading configuration of this installation. Exactly one exists.
  *
  * Holding the currency here — and only here — is what lets every `Money` in the
@@ -96,9 +111,22 @@ export class RestaurantSettings {
     }
   }
 
-  /** Validated against the IANA zones this installation's own runtime knows, not a hand-maintained list. */
+  /**
+   * Validated against the IANA zones this installation's runtime knows, by
+   * asking ICU directly rather than by matching a list.
+   *
+   * Deliberately **not** `Intl.supportedValuesOf('timeZone')`, which this
+   * originally used. ECMA-402 defines that as the set of *canonical* zone
+   * identifiers, and it excludes every IANA Link (alias) name — so it rejects
+   * `UTC` (the value a fresh install seeds), `GMT`, `US/Eastern`, and
+   * `Asia/Kolkata`, which matters directly for this product's market. All of
+   * those are legitimate identifiers every date API accepts.
+   *
+   * This is still ICU-backed IANA validation, not a loose string check: a
+   * genuinely unknown zone raises `RangeError` and is rejected.
+   */
   public static assertValidTimezone(timezone: string): void {
-    if (timezone.trim().length === 0 || !Intl.supportedValuesOf('timeZone').includes(timezone)) {
+    if (timezone.trim().length === 0 || !isKnownTimeZone(timezone)) {
       throw new AppError(APP_ERROR_CODES.SETTINGS_INVALID, 'That time zone is not recognised.');
     }
   }

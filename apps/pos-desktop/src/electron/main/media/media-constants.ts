@@ -32,3 +32,16 @@ export const IMAGE_FORMAT_EXTENSIONS: Readonly<Record<ImageFormat, string>> = Ob
   jpeg: 'jpg',
   webp: 'webp',
 });
+
+/**
+ * MIME type to declare when handing a stored image back as a data URI.
+ *
+ * Keyed on the *detected* format, never on the file extension — the extension
+ * is something this application wrote, but re-deriving the type from content
+ * keeps the read path honest if a file is ever replaced on disk.
+ */
+export const IMAGE_FORMAT_MIME_TYPES: Readonly<Record<ImageFormat, string>> = Object.freeze({
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+});

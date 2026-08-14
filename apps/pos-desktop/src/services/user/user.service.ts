@@ -7,6 +7,7 @@ import {
 } from '@rms/shared-types';
 import { AppError, createId, nowIso } from '@rms/shared-utils';
 
+import { PERMISSIONS } from '@/domain/user/permissions';
 import { Pin } from '@/domain/user/pin';
 import { User } from '@/domain/user/user';
 import type { PinHasher } from '@/electron/main/security/pin-hasher';
@@ -29,7 +30,13 @@ export interface UserServiceDependencies {
 }
 
 export interface UserService {
-  /** Active, non-deleted staff, in display order. */
+  /**
+   * Every member of staff the management screen should show — active *and*
+   * deactivated, in display order. Soft-deleted accounts stay hidden.
+   *
+   * Deliberately not active-only: a deactivated account that vanished from
+   * this list could never be found again to reactivate.
+   */
   list(): readonly UserDto[];
   get(id: string): UserDto;
   create(input: CreateUserInput): UserDto;
@@ -69,9 +76,68 @@ export function createUserService(dependencies: UserServiceDependencies): UserSe
     }
   }
 
+  /**
+   * Roles that make their holder an administrator.
+   *
+   * Keyed on `user:manage` specifically, out of the thirteen existing
+   * permissions, because it is the only one whose loss is *unrecoverable*:
+   * without an active holder nobody can create a user, change a role, or
+   * reactivate an account, so the restaurant can never grant it back. Losing
+   * `settings:manage` is bad; losing this locks the owner out of their own
+   * till permanently.
+   */
+  function administrativeRoleIds(): ReadonlySet<string> {
+    const ids = new Set<string>();
+    for (const role of dependencies.roles.findAll()) {
+      if (role.can(PERMISSIONS.USER_MANAGE)) {
+        ids.add(role.id);
+      }
+    }
+    return ids;
+  }
+
+  /**
+   * Refuse a change that would leave the till with no usable administrator.
+   *
+   * `next` is the state the target would end up in, or `null` when the account
+   * is being removed outright. Every path that can strip a user of
+   * administrative reach — deactivate, soft delete, and an `update` that
+   * deactivates or reassigns the role — routes through here, so the protection
+   * cannot be side-stepped by choosing a different method.
+   *
+   * Lives in the service, not the domain: answering it requires reading every
+   * other user and role, which a single `User` cannot do.
+   */
+  function assertAdministratorRemains(
+    target: User,
+    next: { readonly roleId: string; readonly isActive: boolean } | null,
+  ): void {
+    const adminRoleIds = administrativeRoleIds();
+
+    // Only a currently-usable administrator can be the last one. A cashier, or
+    // an already-inactive admin, cannot reduce the count by leaving.
+    if (!target.isActive || !adminRoleIds.has(target.roleId)) {
+      return;
+    }
+    // Still an administrator afterwards? Then nothing was lost.
+    if (next !== null && next.isActive && adminRoleIds.has(next.roleId)) {
+      return;
+    }
+    const anotherAdminRemains = dependencies.users
+      .findAllActive()
+      .some((user) => user.id !== target.id && adminRoleIds.has(user.roleId));
+
+    if (!anotherAdminRemains) {
+      throw new AppError(
+        APP_ERROR_CODES.USER_INVALID,
+        'This is the only administrator account. Give another member of staff an administrator role first.',
+      );
+    }
+  }
+
   return {
     list(): readonly UserDto[] {
-      return dependencies.users.findAllActive().map((user) => user.toDto());
+      return dependencies.users.findAll().map((user) => user.toDto());
     },
 
     get(id: string): UserDto {
@@ -79,10 +145,10 @@ export function createUserService(dependencies: UserServiceDependencies): UserSe
     },
 
     create(input: CreateUserInput): UserDto {
-      // Validate the PIN format before it is ever hashed or stored, and confirm
-      // the role exists — both are application checks the domain cannot make.
+      // Format-check the PIN before it is ever hashed or stored. The role's
+      // *existence* is checked inside the transaction below, alongside the
+      // employee-code check, matching `assertTaxExists` in MenuService.
       const pin = Pin.create(input.pin);
-      assertRoleExists(input.roleId);
 
       const now = nowIso();
       const user = User.create({
@@ -102,6 +168,7 @@ export function createUserService(dependencies: UserServiceDependencies): UserSe
       const credential = dependencies.pinHasher.hash(pin.value);
 
       dependencies.transactions.run(() => {
+        assertRoleExists(user.roleId);
         assertEmployeeCodeFree(user.employeeCode, null);
         dependencies.users.insert(user.toDto(), {
           pinHash: credential.hash,
@@ -114,9 +181,15 @@ export function createUserService(dependencies: UserServiceDependencies): UserSe
     },
 
     update(input: UpdateUserInput): UserDto {
-      assertRoleExists(input.roleId);
       return dependencies.transactions.run(() => {
         const existing = requireUser(input.id);
+        assertRoleExists(input.roleId);
+        // An update can strip the last administrator two ways: by deactivating
+        // them, or by moving them to a role without `user:manage`.
+        assertAdministratorRemains(existing, {
+          roleId: input.roleId,
+          isActive: input.isActive,
+        });
         const employeeCode = input.employeeCode.trim();
         assertEmployeeCodeFree(employeeCode, existing.id);
         // PIN material is deliberately untouched here — resetPin() owns it.
@@ -144,7 +217,9 @@ export function createUserService(dependencies: UserServiceDependencies): UserSe
 
     deactivate(id: string): UserDto {
       return dependencies.transactions.run(() => {
-        const next = requireUser(id).deactivate(nowIso());
+        const existing = requireUser(id);
+        assertAdministratorRemains(existing, { roleId: existing.roleId, isActive: false });
+        const next = existing.deactivate(nowIso());
         dependencies.users.update(next.toDto());
         return next.toDto();
       });
@@ -166,7 +241,10 @@ export function createUserService(dependencies: UserServiceDependencies): UserSe
 
     softDelete(id: string): void {
       dependencies.transactions.run(() => {
-        requireUser(id);
+        const existing = requireUser(id);
+        // `null` — the account is leaving entirely, so it cannot remain the
+        // administrator that keeps the restaurant reachable.
+        assertAdministratorRemains(existing, null);
         dependencies.users.softDelete(id, nowIso());
       });
       logger.info('User soft-deleted', { id });

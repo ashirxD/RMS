@@ -35,6 +35,15 @@ export interface RoleRepository {
  * the same way `MenuItemRepository` was never given a `MenuItemRecord`.
  */
 export interface UserRepository {
+  /**
+   * Every staff account that has not been soft-deleted, active or not.
+   *
+   * What the management screen lists: a deactivated member of staff must stay
+   * visible, or nothing can ever reactivate them. Soft-deleted rows stay
+   * hidden here — `deleted_at` is the one state this never surfaces.
+   */
+  findAll(): readonly User[];
+  /** Only staff who can currently sign in. Used to answer "who is on shift". */
   findAllActive(): readonly User[];
   findById(id: string): User | null;
   findByEmployeeCode(employeeCode: string): User | null;

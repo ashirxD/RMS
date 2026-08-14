@@ -78,6 +78,17 @@ export function createUserSqliteRepository(getDb: DatabaseAccessor): UserReposit
   }
 
   return {
+    findAll(): readonly User[] {
+      // Deliberately not filtered on is_active: a deactivated account must stay
+      // listable so it can be reactivated. `deleted_at` remains filtered.
+      const rows = prepared(
+        getDb(),
+        `SELECT ${USER_COLUMNS} FROM ${TABLES.USERS}
+          WHERE deleted_at IS NULL ORDER BY full_name`,
+      ).all();
+      return parseRows(userRowSchema, rows, TABLES.USERS).map(toUser);
+    },
+
     findAllActive(): readonly User[] {
       const rows = prepared(
         getDb(),

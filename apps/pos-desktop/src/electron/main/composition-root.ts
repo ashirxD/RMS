@@ -18,6 +18,7 @@ import {
 import { createIpcRouter, type IpcRouter } from '@/ipc/main/ipc-router';
 import { registerIpcHandlers } from '@/ipc/main/register-handlers';
 import type { Repositories } from '@/repositories';
+import { createMediaService, type MediaService } from '@/services/media/media.service';
 import { createMenuService, type MenuService } from '@/services/menu/menu.service';
 import { createPrinterService, type PrinterService } from '@/services/printer/printer.service';
 import { createSettingsService, type SettingsService } from '@/services/settings/settings.service';
@@ -58,6 +59,7 @@ import {
   resolveDatabasePath,
   resolveDataDirectory,
   resolveLogDirectory,
+  resolveMediaDirectory,
   resolveMigrationMarkerPath,
 } from './paths';
 import { createPinHasher } from './security/pin-hasher';
@@ -93,6 +95,7 @@ export interface AppContainer {
     readonly user: UserService;
     readonly role: RoleService;
     readonly systemSettings: SystemSettingsService;
+    readonly media: MediaService;
   };
   dispose(): void;
 }
@@ -222,6 +225,10 @@ export function createAppContainer(): AppContainer {
     logger,
   });
 
+  // Directory injected as a string, the same way the backup services take
+  // theirs, so the service itself never depends on Electron's `app`.
+  const media = createMediaService({ mediaDirectory: resolveMediaDirectory(), logger });
+
   const seed = createSeedService({
     repositories,
     transactions,
@@ -287,7 +294,7 @@ export function createAppContainer(): AppContainer {
     mainWindow,
     database: { connection, transactions, migrations, seed, health, backups, restore, bootstrap },
     repositories,
-    services: { system, settings, menu, printer, user, role, systemSettings },
+    services: { system, settings, menu, printer, user, role, systemSettings, media },
 
     dispose(): void {
       logger.info('Disposing application container');
