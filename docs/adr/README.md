@@ -23,3 +23,4 @@ anyone's memory.
 | [0003](0003-typed-ipc-contract-and-narrow-preload-bridge.md)            | A typed IPC contract with a narrow preload bridge       | Accepted |
 | [0004](0004-pnpm-monorepo-with-internal-source-packages.md)             | pnpm monorepo with internal source packages             | Accepted |
 | [0005](0005-uuidv7-and-integer-money.md)                                | UUIDv7 identifiers and integer minor units for money    | Accepted |
+| [0006](0006-zustand-for-renderer-shared-state.md)                       | Zustand for renderer shared client state                | Accepted |

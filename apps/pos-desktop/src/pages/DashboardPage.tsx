@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
-import { Alert, Badge, Card, Col, Placeholder, Row, Table } from 'react-bootstrap';
+import { Badge, Card, Col, Placeholder, Row, Table } from 'react-bootstrap';
 import type { IconType } from 'react-icons';
 import { FiCloud, FiDatabase, FiPrinter, FiShoppingBag } from 'react-icons/fi';
 
 import { formatLocal } from '@rms/shared-utils';
 
+import { ErrorState } from '@/components/common/ErrorState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useAppInfo } from '@/hooks/use-app-info';
 import { ASYNC_STATUS } from '@/hooks/use-async-value';
@@ -78,9 +79,7 @@ export function DashboardPage(): ReactElement {
               )}
 
               {appInfo.status === ASYNC_STATUS.ERROR && (
-                <Alert variant="danger" className="mb-0">
-                  {appInfo.message}
-                </Alert>
+                <ErrorState message={appInfo.message} className="mb-0" />
               )}
 
               {appInfo.status === ASYNC_STATUS.READY && (

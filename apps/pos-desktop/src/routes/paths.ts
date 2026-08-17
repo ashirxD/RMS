@@ -10,6 +10,9 @@ export const ROUTES = {
   LOGIN: '/login',
   DASHBOARD: '/dashboard',
   SETTINGS: '/settings',
+  /** Tax rates and service charges. A sibling of `/settings`, not a child —
+   *  `RestaurantSettingsPage` renders no `<Outlet>`, so nesting would not show. */
+  SETTINGS_TAX_AND_CHARGES: '/settings/tax-and-charges',
   MENU: '/menu',
   DATABASE: '/database',
 } as const;

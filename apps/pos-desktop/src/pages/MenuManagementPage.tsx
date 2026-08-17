@@ -1,13 +1,21 @@
-import { useCallback, useMemo, useState, type ReactElement, type SyntheticEvent } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { Alert, Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { FiEdit2, FiFolderPlus, FiPlus, FiTrash2 } from 'react-icons/fi';
 
 import type { CategoryDto, CurrencyCode, MenuDto, MenuItemDto } from '@rms/shared-types';
 
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { FormModal } from '@/components/common/FormModal';
+import { LoadingState } from '@/components/common/LoadingState';
+import { MoneyDisplay } from '@/components/common/MoneyDisplay';
+import { MoneyInput } from '@/components/common/MoneyInput';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Money } from '@/domain/money/money';
 import { useRemoteResource } from '@/hooks/use-remote-resource';
 import { useServices } from '@/hooks/use-services';
+import { parsePriceToMinor } from '@/utils/format';
 
 interface ItemFormState {
   readonly id: string | null;
@@ -30,30 +38,15 @@ const EMPTY_ITEM: ItemFormState = {
 };
 
 /**
- * Parse an operator-typed price into integer minor units.
+ * What the operator has asked to delete, held until they confirm.
  *
- * Deliberately string-based: `Math.round(parseFloat(x) * 100)` is the exact
- * float round-trip ADR 0005 bans, and it is wrong for 3-decimal currencies.
- * Splitting on the decimal point and padding keeps the whole path integral.
+ * The name is captured alongside the id so the prompt can say which record is
+ * about to go — "Delete this?" is exactly the dialog people learn to dismiss
+ * without reading.
  */
-function parsePriceToMinor(input: string, exponent: number): number | null {
-  const trimmed = input.trim();
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) {
-    return null;
-  }
-  const [whole = '0', fraction = ''] = trimmed.split('.');
-  if (fraction.length > exponent) {
-    return null;
-  }
-  const padded = fraction.padEnd(exponent, '0');
-  const combined = `${whole}${padded}`;
-  const value = Number(combined);
-  return Number.isSafeInteger(value) ? value : null;
-}
-
-function formatPrice(item: MenuItemDto, locale: string): string {
-  return Money.fromDto(item.price).format(locale);
-}
+type PendingDeletion =
+  | { readonly kind: 'category'; readonly id: string; readonly name: string }
+  | { readonly kind: 'item'; readonly id: string; readonly name: string };
 
 /**
  * Menu management, reading and writing real SQLite data.
@@ -74,10 +67,10 @@ export function MenuManagementPage(): ReactElement {
   const [itemForm, setItemForm] = useState<ItemFormState | null>(null);
   const [categoryName, setCategoryName] = useState('');
   const [showCategory, setShowCategory] = useState(false);
+  const [pendingDeletion, setPendingDeletion] = useState<PendingDeletion | null>(null);
 
   const locale = settingsResource.data?.restaurant.locale ?? 'en-GB';
   const currency: CurrencyCode = settingsResource.data?.restaurant.currency ?? 'GBP';
-  const exponent = useMemo(() => Money.zero(currency).exponent, [currency]);
 
   const categoriesById = useMemo(() => {
     const map = new Map<string, CategoryDto>();
@@ -103,12 +96,11 @@ export function MenuManagementPage(): ReactElement {
     });
   }
 
-  async function submitItem(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
+  async function submitItem(): Promise<void> {
     if (itemForm === null) {
       return;
     }
-    const priceMinor = parsePriceToMinor(itemForm.price, exponent);
+    const priceMinor = parsePriceToMinor(itemForm.price, currency);
     if (priceMinor === null) {
       return;
     }
@@ -135,8 +127,7 @@ export function MenuManagementPage(): ReactElement {
     }
   }
 
-  async function submitCategory(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
+  async function submitCategory(): Promise<void> {
     const ok = await menuResource.mutate(() => menu.createCategory({ name: categoryName }));
     if (ok) {
       setCategoryName('');
@@ -144,19 +135,35 @@ export function MenuManagementPage(): ReactElement {
     }
   }
 
-  if (menuResource.loading || settingsResource.loading) {
-    return (
-      <div className="d-flex justify-content-center py-5">
-        <Spinner animation="border" role="status" aria-label="Loading menu" />
-      </div>
+  async function confirmDeletion(): Promise<void> {
+    if (pendingDeletion === null) {
+      return;
+    }
+    const target = pendingDeletion;
+    await menuResource.mutate(() =>
+      target.kind === 'category' ? menu.deleteCategory(target.id) : menu.deleteItem(target.id),
     );
+    /*
+     * Closed whether or not the delete succeeded.
+     *
+     * A refusal — deleting a category that still holds items is rejected by
+     * `MenuService` — surfaces in the page-level alert, which sits behind this
+     * dialog. Leaving the dialog open would hide the reason.
+     */
+    setPendingDeletion(null);
+  }
+
+  if (menuResource.loading || settingsResource.loading) {
+    return <LoadingState label="Loading menu" />;
   }
 
   if (menuResource.data === null) {
     return (
-      <Alert variant="danger">
-        {menuResource.errorMessage ?? 'The menu could not be loaded from the local database.'}
-      </Alert>
+      <ErrorState
+        message={
+          menuResource.errorMessage ?? 'The menu could not be loaded from the local database.'
+        }
+      />
     );
   }
 
@@ -164,7 +171,7 @@ export function MenuManagementPage(): ReactElement {
   const priceInvalid =
     itemForm !== null &&
     itemForm.price !== '' &&
-    parsePriceToMinor(itemForm.price, exponent) === null;
+    parsePriceToMinor(itemForm.price, currency) === null;
 
   return (
     <>
@@ -185,9 +192,7 @@ export function MenuManagementPage(): ReactElement {
       />
 
       {menuResource.errorMessage !== null && (
-        <Alert variant="danger" dismissible onClose={menuResource.clearError}>
-          {menuResource.errorMessage}
-        </Alert>
+        <ErrorState message={menuResource.errorMessage} onDismiss={menuResource.clearError} />
       )}
 
       {categories.length === 0 && (
@@ -222,10 +227,15 @@ export function MenuManagementPage(): ReactElement {
                     <Button
                       size="sm"
                       variant="outline-danger"
+                      aria-label={`Delete ${category.name}`}
                       disabled={menuResource.busy}
-                      onClick={() =>
-                        void menuResource.mutate(() => menu.deleteCategory(category.id))
-                      }
+                      onClick={() => {
+                        setPendingDeletion({
+                          kind: 'category',
+                          id: category.id,
+                          name: category.name,
+                        });
+                      }}
                     >
                       <FiTrash2 aria-hidden />
                     </Button>
@@ -245,8 +255,8 @@ export function MenuManagementPage(): ReactElement {
                   <tbody>
                     {categoryItems.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="text-muted small py-3">
-                          No items in this category.
+                        <td colSpan={4} className="py-3">
+                          <EmptyState message="No items in this category." />
                         </td>
                       </tr>
                     )}
@@ -263,7 +273,9 @@ export function MenuManagementPage(): ReactElement {
                             <div className="text-muted small selectable">{item.sku}</div>
                           )}
                         </td>
-                        <td className="text-end">{formatPrice(item, locale)}</td>
+                        <td className="text-end">
+                          <MoneyDisplay amount={item.price} locale={locale} />
+                        </td>
                         <td>
                           <Form.Check
                             type="switch"
@@ -298,7 +310,13 @@ export function MenuManagementPage(): ReactElement {
                             className="text-danger"
                             aria-label={`Delete ${item.name}`}
                             disabled={menuResource.busy}
-                            onClick={() => void menuResource.mutate(() => menu.deleteItem(item.id))}
+                            onClick={() => {
+                              setPendingDeletion({
+                                kind: 'item',
+                                id: item.id,
+                                name: item.name,
+                              });
+                            }}
                           >
                             <FiTrash2 aria-hidden />
                           </Button>
@@ -314,142 +332,115 @@ export function MenuManagementPage(): ReactElement {
       </Row>
 
       {/* --- Item editor --- */}
-      <Modal
+      <FormModal
         show={itemForm !== null}
-        onHide={() => {
+        title={itemForm?.id === null ? 'New item' : 'Edit item'}
+        submitLabel="Save item"
+        submitting={menuResource.busy}
+        submitDisabled={priceInvalid}
+        onSubmit={() => void submitItem()}
+        onCancel={() => {
           setItemForm(null);
         }}
-        centered
       >
-        <Form onSubmit={(event) => void submitItem(event)} noValidate>
-          <Modal.Header closeButton>
-            <Modal.Title className="h6">
-              {itemForm?.id === null ? 'New item' : 'Edit item'}
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <Form.Group className="mb-3" controlId="itemName">
-              <Form.Label>Name</Form.Label>
-              <Form.Control
-                value={itemForm?.name ?? ''}
-                onChange={(event) => {
-                  const { value } = event.currentTarget;
-                  setItemForm((current) =>
-                    current === null ? current : { ...current, name: value },
-                  );
-                }}
-                required
-                autoFocus
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="itemCategory">
-              <Form.Label>Category</Form.Label>
-              <Form.Select
-                value={itemForm?.categoryId ?? ''}
-                onChange={(event) => {
-                  const { value } = event.currentTarget;
-                  setItemForm((current) =>
-                    current === null ? current : { ...current, categoryId: value },
-                  );
-                }}
-              >
-                {[...categoriesById.values()].map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="itemPrice">
-              <Form.Label>Price ({currency})</Form.Label>
-              <Form.Control
-                value={itemForm?.price ?? ''}
-                inputMode="decimal"
-                isInvalid={priceInvalid}
-                onChange={(event) => {
-                  const { value } = event.currentTarget;
-                  setItemForm((current) =>
-                    current === null ? current : { ...current, price: value },
-                  );
-                }}
-                required
-              />
-              <Form.Control.Feedback type="invalid">
-                Enter an amount with at most {exponent} decimal place(s).
-              </Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group controlId="itemSku">
-              <Form.Label>SKU / barcode</Form.Label>
-              <Form.Control
-                value={itemForm?.sku ?? ''}
-                onChange={(event) => {
-                  const { value } = event.currentTarget;
-                  setItemForm((current) =>
-                    current === null ? current : { ...current, sku: value },
-                  );
-                }}
-              />
-              <Form.Text className="text-muted">
-                Optional. Must be unique among live items.
-              </Form.Text>
-            </Form.Group>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setItemForm(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={menuResource.busy || priceInvalid}>
-              {menuResource.busy ? 'Saving…' : 'Save item'}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+        <Form.Group className="mb-3" controlId="itemName">
+          <Form.Label>Name</Form.Label>
+          <Form.Control
+            value={itemForm?.name ?? ''}
+            onChange={(event) => {
+              const { value } = event.currentTarget;
+              setItemForm((current) => (current === null ? current : { ...current, name: value }));
+            }}
+            required
+            autoFocus
+          />
+        </Form.Group>
+        <Form.Group className="mb-3" controlId="itemCategory">
+          <Form.Label>Category</Form.Label>
+          <Form.Select
+            value={itemForm?.categoryId ?? ''}
+            onChange={(event) => {
+              const { value } = event.currentTarget;
+              setItemForm((current) =>
+                current === null ? current : { ...current, categoryId: value },
+              );
+            }}
+          >
+            {[...categoriesById.values()].map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </Form.Select>
+        </Form.Group>
+        <MoneyInput
+          id="itemPrice"
+          label="Price"
+          className="mb-3"
+          currency={currency}
+          value={itemForm?.price ?? ''}
+          required
+          onChange={(price) => {
+            setItemForm((current) => (current === null ? current : { ...current, price }));
+          }}
+        />
+        <Form.Group controlId="itemSku">
+          <Form.Label>SKU / barcode</Form.Label>
+          <Form.Control
+            value={itemForm?.sku ?? ''}
+            onChange={(event) => {
+              const { value } = event.currentTarget;
+              setItemForm((current) => (current === null ? current : { ...current, sku: value }));
+            }}
+          />
+          <Form.Text className="text-muted">Optional. Must be unique among live items.</Form.Text>
+        </Form.Group>
+      </FormModal>
 
       {/* --- Category editor --- */}
-      <Modal
+      <FormModal
         show={showCategory}
-        onHide={() => {
+        title="New category"
+        submitLabel="Create category"
+        submitting={menuResource.busy}
+        onSubmit={() => void submitCategory()}
+        onCancel={() => {
           setShowCategory(false);
         }}
-        centered
       >
-        <Form onSubmit={(event) => void submitCategory(event)} noValidate>
-          <Modal.Header closeButton>
-            <Modal.Title className="h6">New category</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <Form.Group controlId="categoryName">
-              <Form.Label>Name</Form.Label>
-              <Form.Control
-                value={categoryName}
-                onChange={(event) => {
-                  setCategoryName(event.currentTarget.value);
-                }}
-                required
-                autoFocus
-              />
-            </Form.Group>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setShowCategory(false);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={menuResource.busy}>
-              {menuResource.busy ? 'Saving…' : 'Create category'}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+        <Form.Group controlId="categoryName">
+          <Form.Label>Name</Form.Label>
+          <Form.Control
+            value={categoryName}
+            onChange={(event) => {
+              setCategoryName(event.currentTarget.value);
+            }}
+            required
+            autoFocus
+          />
+        </Form.Group>
+      </FormModal>
+
+      {/* --- Deletion confirmation --- */}
+      {pendingDeletion !== null && (
+        <ConfirmDialog
+          show
+          destructive
+          busy={menuResource.busy}
+          title={pendingDeletion.kind === 'category' ? 'Delete category' : 'Delete item'}
+          message={
+            pendingDeletion.kind === 'category'
+              ? `“${pendingDeletion.name}” will be removed from the menu. A category that still holds items or sub-categories cannot be deleted.`
+              : `“${pendingDeletion.name}” will be removed from the menu. This cannot be undone from this screen.`
+          }
+          confirmLabel={pendingDeletion.kind === 'category' ? 'Delete category' : 'Delete item'}
+          busyLabel="Deleting…"
+          onConfirm={() => void confirmDeletion()}
+          onCancel={() => {
+            setPendingDeletion(null);
+          }}
+        />
+      )}
     </>
   );
 }

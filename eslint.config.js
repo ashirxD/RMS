@@ -23,6 +23,108 @@ const PRIVILEGED_GLOBS = [
 /** Files that run inside the sandboxed renderer. */
 const RENDERER_GLOBS = [`${POS}/src/**/*.ts`, `${POS}/src/**/*.tsx`];
 
+/** Zustand slices. A renderer subset with its own, stricter inbound rules. */
+const STATE_GLOBS = [`${POS}/src/state/**/*.ts`, `${POS}/src/state/**/*.tsx`];
+
+/**
+ * Modules no renderer file may import, shared by the renderer zone and the
+ * stricter state zone so the two cannot drift apart.
+ */
+const RENDERER_RESTRICTED_PATHS = [
+  {
+    name: 'electron',
+    message:
+      'The renderer is sandboxed and has no Electron API. Call the preload bridge through a *.client.ts service.',
+  },
+  {
+    name: 'better-sqlite3',
+    message:
+      'The UI must never touch the database. Add an IPC channel and a main-process service instead.',
+  },
+  {
+    name: 'node:fs',
+    message: 'The renderer has no filesystem access. Route the operation through a service.',
+  },
+  {
+    name: 'node:path',
+    message: 'The renderer has no filesystem access. Route the operation through a service.',
+  },
+  {
+    name: 'node:child_process',
+    message: 'The renderer must never spawn processes.',
+  },
+];
+
+const RENDERER_RESTRICTED_PATTERNS = [
+  {
+    group: ['**/electron/main/**', '@/electron/main/**'],
+    message:
+      'Main-process code cannot run in the renderer. Expose the capability over IPC instead.',
+  },
+  {
+    group: ['**/electron/preload/**', '@/electron/preload/**'],
+    message: 'Import the bridge through @/ipc/renderer/ipc-client, not from the preload source.',
+  },
+  {
+    group: ['**/ipc/main/**', '@/ipc/main/**'],
+    message: 'IPC handlers are main-process code. The renderer uses @/ipc/renderer.',
+  },
+  {
+    group: ['**/repositories/**', '@/repositories/**'],
+    message:
+      'Repositories are a persistence concern. The UI calls a *.client.ts service, which calls a *.service.ts over IPC.',
+  },
+  {
+    group: ['**/database/**', '@/database/**'],
+    message: 'The UI must never access the database layer.',
+  },
+  {
+    group: ['**/*.service', '**/*.service.ts'],
+    message:
+      'A *.service.ts runs in the main process. Use the matching *.client.ts facade instead.',
+  },
+];
+
+/**
+ * Zustand may only be reached from `src/state/`.
+ *
+ * A `create()` call inside a component or a hook is a second store registry
+ * that nothing else can see, which is how "shared" state quietly becomes two
+ * disagreeing copies. Slices are declared in one place and imported.
+ */
+const ZUSTAND_RESTRICTED_PATH = {
+  name: 'zustand',
+  message:
+    'Shared renderer state lives in apps/pos-desktop/src/state/. Import the slice, do not create a store here.',
+};
+
+/**
+ * What a slice may not reach for — the rules that keep Zustand from becoming a
+ * second copy of the database.
+ */
+const STATE_RESTRICTED_PATTERNS = [
+  {
+    group: ['**/*.client', '**/*.client.ts', '@/services/**', '**/services/**'],
+    message:
+      'A slice holds client state only; it never calls the IPC facades and never caches what SQLite already owns. Read server data with useRemoteResource in the component that needs it.',
+  },
+  {
+    group: [
+      '**/components/**',
+      '@/components/**',
+      '**/pages/**',
+      '@/pages/**',
+      '**/layouts/**',
+      '@/layouts/**',
+    ],
+    message: 'State must not depend on the UI that renders it. Invert: the component reads state.',
+  },
+  {
+    group: ['**/ipc/**', '@/ipc/**'],
+    message: 'A slice never touches the IPC boundary. See the rule above about client facades.',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -165,67 +267,42 @@ export default tseslint.config(
    * ------------------------------------------------------------------- */
   {
     files: RENDERER_GLOBS,
-    ignores: PRIVILEGED_GLOBS,
+    // `src/state/**` is excluded here and given its own, stricter zone below.
+    // Flat config resolves `rules` last-wins per rule name, so a file matched
+    // by both blocks would silently keep only one `no-restricted-imports`
+    // config — the exclusion is what makes the two sets additive rather than
+    // one quietly replacing the other.
+    ignores: [...PRIVILEGED_GLOBS, ...STATE_GLOBS],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: 'electron',
-              message:
-                'The renderer is sandboxed and has no Electron API. Call the preload bridge through a *.client.ts service.',
-            },
-            {
-              name: 'better-sqlite3',
-              message:
-                'The UI must never touch the database. Add an IPC channel and a main-process service instead.',
-            },
-            {
-              name: 'node:fs',
-              message:
-                'The renderer has no filesystem access. Route the operation through a service.',
-            },
-            {
-              name: 'node:path',
-              message:
-                'The renderer has no filesystem access. Route the operation through a service.',
-            },
-            {
-              name: 'node:child_process',
-              message: 'The renderer must never spawn processes.',
-            },
-          ],
-          patterns: [
-            {
-              group: ['**/electron/main/**', '@/electron/main/**'],
-              message:
-                'Main-process code cannot run in the renderer. Expose the capability over IPC instead.',
-            },
-            {
-              group: ['**/electron/preload/**', '@/electron/preload/**'],
-              message:
-                'Import the bridge through @/ipc/renderer/ipc-client, not from the preload source.',
-            },
-            {
-              group: ['**/ipc/main/**', '@/ipc/main/**'],
-              message: 'IPC handlers are main-process code. The renderer uses @/ipc/renderer.',
-            },
-            {
-              group: ['**/repositories/**', '@/repositories/**'],
-              message:
-                'Repositories are a persistence concern. The UI calls a *.client.ts service, which calls a *.service.ts over IPC.',
-            },
-            {
-              group: ['**/database/**', '@/database/**'],
-              message: 'The UI must never access the database layer.',
-            },
-            {
-              group: ['**/*.service', '**/*.service.ts'],
-              message:
-                'A *.service.ts runs in the main process. Use the matching *.client.ts facade instead.',
-            },
-          ],
+          paths: [...RENDERER_RESTRICTED_PATHS, ZUSTAND_RESTRICTED_PATH],
+          patterns: RENDERER_RESTRICTED_PATTERNS,
+        },
+      ],
+    },
+  },
+
+  /* ---------------------------------------------------------------------
+   * ARCHITECTURAL BOUNDARY — a Zustand slice is client state, nothing more.
+   *
+   * Everything the renderer may not reach, plus three rules that exist only
+   * here: no IPC facades, no IPC layer, no UI. Together they are what stops
+   * the store becoming a second, stale copy of SQLite — the failure mode that
+   * makes a POS show a total the database disagrees with.
+   *
+   * This zone deliberately omits the Zustand ban itself: this is the one place
+   * `create()` is allowed.
+   * ------------------------------------------------------------------- */
+  {
+    files: STATE_GLOBS,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: RENDERER_RESTRICTED_PATHS,
+          patterns: [...RENDERER_RESTRICTED_PATTERNS, ...STATE_RESTRICTED_PATTERNS],
         },
       ],
     },

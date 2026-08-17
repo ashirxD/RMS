@@ -14,3 +14,8 @@ catalog:
   zod: ^4.1.5
   dayjs: ^1.11.13
   uuid: ^11.1.0
+  # Renderer shared state. Catalogued rather than pinned in one package because
+  # the admin panel, KDS and waiter app are all React and will want the same
+  # version — two Zustand copies in one bundle means two separate store
+  # registries and a silently split source of truth.
+  zustand: ^5.0.2

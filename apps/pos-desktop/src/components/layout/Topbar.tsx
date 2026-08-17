@@ -4,10 +4,12 @@ import { FiLogOut, FiWifiOff } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 
 import { env } from '@/config/env';
+import { useSession } from '@/hooks/use-session';
 import { ROUTES } from '@/routes/paths';
 
 export function Topbar(): ReactElement {
   const navigate = useNavigate();
+  const session = useSession();
 
   return (
     <header className="app-topbar">
@@ -30,10 +32,26 @@ export function Topbar(): ReactElement {
           <span>Offline-capable</span>
         </span>
 
+        {/*
+          Renders nothing until there is a session to read — which is today,
+          every time. It exists so the session is *consumed* somewhere in the
+          shell rather than merely provided: an insertion point with no reader
+          is one nobody notices has broken.
+        */}
+        {session.user !== null && (
+          <span className="small text-white-50">
+            {session.user.displayName ?? session.user.fullName}
+          </span>
+        )}
+
         <Button
           variant="outline-light"
           size="sm"
           onClick={() => {
+            // Clears the session before leaving, so the operational area is
+            // genuinely closed rather than merely navigated away from. A no-op
+            // while nothing ever signs in.
+            session.signOut();
             void navigate(ROUTES.LOGIN);
           }}
         >

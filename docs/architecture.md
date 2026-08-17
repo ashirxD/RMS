@@ -109,8 +109,10 @@ corrupts restaurant data.
   cost disk once), a strict layout that prevents phantom dependencies, and the
   `workspace:*` protocol.
 - **A dependency catalog** in `pnpm-workspace.yaml` pins versions that must be
-  identical everywhere — TypeScript, Zod, dayjs, uuid — so "two versions of Zod
-  in one bundle" cannot happen.
+  identical everywhere — TypeScript, Zod, dayjs, uuid, Zustand — so "two
+  versions of Zod in one bundle" cannot happen. Zustand is catalogued for a
+  sharper reason than most: two copies would mean two store registries and a
+  silently split source of truth.
 
 ### Internal packages are consumed as TypeScript source
 
@@ -138,17 +140,19 @@ design constraints the app must inherit.
 
 ### Inside `apps/pos-desktop/src`
 
-| Folder                                                       | Process  | Rationale                                                                                                                                                                                                       |
-| ------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `electron/main`                                              | Main     | Composition root, window lifecycle, security policy, configuration, logging. Framework-facing, isolated so the shell could be replaced without touching services.                                               |
-| `electron/preload`                                           | Preload  | The only file permitted to call `contextBridge`. Kept small because it is the attack surface.                                                                                                                   |
-| `ipc/main`, `ipc/renderer`                                   | Both     | Transport, split by side. Controllers, not logic.                                                                                                                                                               |
-| `services/<domain>`                                          | Both     | Feature-based, one folder per bounded context. Everything about orders — service, rules, mapper, client — lives together, so a feature is added by creating a folder rather than by touching six layer-folders. |
-| `repositories`                                               | Main     | **Interfaces only.** The inversion that makes cloud sync and testing possible.                                                                                                                                  |
-| `database`                                                   | Main     | The single adapter that knows SQL exists.                                                                                                                                                                       |
-| `components`, `pages`, `layouts`, `hooks`, `store`, `assets` | Renderer | Conventional React layering. `store/` also hosts renderer DI.                                                                                                                                                   |
-| `config`, `routes`                                           | Renderer | Validated environment configuration; route table with no magic strings.                                                                                                                                         |
-| `types`, `utils`                                             | Both     | App-local only. Anything another app would want goes to `packages/shared-*`.                                                                                                                                    |
+| Folder                                              | Process  | Rationale                                                                                                                                                                                                       |
+| --------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `electron/main`                                     | Main     | Composition root, window lifecycle, security policy, configuration, logging. Framework-facing, isolated so the shell could be replaced without touching services.                                               |
+| `electron/preload`                                  | Preload  | The only file permitted to call `contextBridge`. Kept small because it is the attack surface.                                                                                                                   |
+| `ipc/main`, `ipc/renderer`                          | Both     | Transport, split by side. Controllers, not logic.                                                                                                                                                               |
+| `services/<domain>`                                 | Both     | Feature-based, one folder per bounded context. Everything about orders — service, rules, mapper, client — lives together, so a feature is added by creating a folder rather than by touching six layer-folders. |
+| `repositories`                                      | Main     | **Interfaces only.** The inversion that makes cloud sync and testing possible.                                                                                                                                  |
+| `database`                                          | Main     | The single adapter that knows SQL exists.                                                                                                                                                                       |
+| `components`, `pages`, `layouts`, `hooks`, `assets` | Renderer | Conventional React layering.                                                                                                                                                                                    |
+| `store`                                             | Renderer | React Context only: dependency injection, plus the session and toast providers from Shell Hardening. Not extended further.                                                                                      |
+| `state`                                             | Renderer | Zustand slices — shared **client** state. Never a copy of anything SQLite owns. See [ADR 0006](adr/0006-zustand-for-renderer-shared-state.md).                                                                  |
+| `config`, `routes`                                  | Renderer | Validated environment configuration; route table with no magic strings.                                                                                                                                         |
+| `types`, `utils`                                    | Both     | App-local only. Anything another app would want goes to `packages/shared-*`.                                                                                                                                    |
 
 **Feature-based, not layer-based**, inside `services/`. Layer-first directories
 (`controllers/`, `models/`, `views/`) scale badly: adding one feature edits
@@ -346,12 +350,12 @@ imports. Only `electron/` and `ipc/` would be rewritten.
 
 Each of these is a considered omission, not an oversight.
 
-| Not done                   | Why, and when                                                                                                                                                                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `better-sqlite3` installed | Sprint 2. It is a native module requiring a rebuild against Electron's ABI; adding an unused compile step to every `pnpm install` today buys nothing. The packaging side (`asarUnpack`, `npmRebuild`, a `rebuild:native` script) is already configured. |
-| A state management library | Sprint 2's cart is one reducer scoped to one screen. Zustand is the intended choice _if_ genuine cross-screen client state appears.                                                                                                                     |
-| A data-fetching library    | There is no server state. The only async source is a local IPC call.                                                                                                                                                                                    |
-| File and crash logging     | Sprint 2. The `Logger` port exists; only the transport is missing, so no consumer will change.                                                                                                                                                          |
-| Continuous integration     | Not in the sprint brief. `pnpm verify` is the exact command a pipeline should run.                                                                                                                                                                      |
-| Automated tests            | Not in the sprint brief. The architecture is built for them: services take injected dependencies, repositories are interfaces, and rules will be pure functions.                                                                                        |
-| Renderer chunk splitting   | The renderer is read from a local asar archive, not over HTTP. There is no cache to preserve, and electron-builder diffs updates at block level rather than per chunk.                                                                                  |
+| Not done                   | Why, and when                                                                                                                                                                                                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `better-sqlite3` installed | Sprint 2. It is a native module requiring a rebuild against Electron's ABI; adding an unused compile step to every `pnpm install` today buys nothing. The packaging side (`asarUnpack`, `npmRebuild`, a `rebuild:native` script) is already configured.          |
+| A state management library | ~~Sprint 2's cart is one reducer scoped to one screen.~~ **Reversed in Stage 3A.6.4:** Zustand was adopted ahead of the need, so the POS and Admin screens do not each invent a convention first. See [ADR 0006](adr/0006-zustand-for-renderer-shared-state.md). |
+| A data-fetching library    | There is no server state. The only async source is a local IPC call.                                                                                                                                                                                             |
+| File and crash logging     | Sprint 2. The `Logger` port exists; only the transport is missing, so no consumer will change.                                                                                                                                                                   |
+| Continuous integration     | Not in the sprint brief. `pnpm verify` is the exact command a pipeline should run.                                                                                                                                                                               |
+| Automated tests            | Not in the sprint brief. The architecture is built for them: services take injected dependencies, repositories are interfaces, and rules will be pure functions.                                                                                                 |
+| Renderer chunk splitting   | The renderer is read from a local asar archive, not over HTTP. There is no cache to preserve, and electron-builder diffs updates at block level rather than per chunk.                                                                                           |

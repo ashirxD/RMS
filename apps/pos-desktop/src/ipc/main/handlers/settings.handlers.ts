@@ -25,6 +25,33 @@ const optionalText = z
   .nullable()
   .transform((value) => (value === null || value.trim().length === 0 ? null : value.trim()));
 
+/**
+ * A stored media reference, as returned by `media:save-image`.
+ *
+ * Bounded but not pattern-matched, matching `menu.handlers.ts`: `MediaService`
+ * is the authority on what a valid reference is, and it refuses anything
+ * escaping the media root.
+ */
+const mediaPath = z.string().trim().max(500).nullable().optional();
+
+/*
+ * Sprint 3A fields must be declared here or Zod silently strips them.
+ *
+ * `z.object()` drops unknown keys by default, and every one of these is
+ * optional — so an omitted declaration does not fail the parse, it quietly
+ * deletes the value on its way to `SettingsService`, where "absent" then means
+ * "preserve what is stored". The field becomes unreachable from the renderer
+ * with nothing failing anywhere. TypeScript cannot catch it either: the
+ * stripped output is still assignable to `UpdateRestaurantSettingsInput`.
+ *
+ * This is the same defect the 3A.5 runtime test found in `menu.handlers.ts`
+ * (see `docs/sprints/sprint-3a-5-ipc-audit.md` §10); it was fixed there and
+ * missed here.
+ *
+ * `.optional()` wraps each one so an omitted key still reaches the service as
+ * `undefined` — which is what its `!== undefined` checks read as "preserve" —
+ * while an explicit `null` clears the stored value.
+ */
 const updateRestaurantSchema = z.object({
   name: z.string().trim().min(1).max(120),
   legalName: optionalText,
@@ -41,6 +68,12 @@ const updateRestaurantSchema = z.object({
   timezone: z.string().trim().min(1).max(64),
   receiptHeader: z.string().max(500).nullable(),
   receiptFooter: z.string().max(500).nullable(),
+  /* --- Sprint 3A fields; see the note above -------------------------------- */
+  branchName: optionalText.optional(),
+  logoPath: mediaPath,
+  whatsappNumber: optionalText.optional(),
+  ntn: optionalText.optional(),
+  isActive: z.boolean().optional(),
 });
 
 /*

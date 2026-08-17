@@ -1,36 +1,23 @@
 import { useCallback, type ReactElement } from 'react';
-import { Alert, Badge, Button, Card, Col, Row, Spinner, Table } from 'react-bootstrap';
+import { Badge, Button, Card, Col, Row, Table } from 'react-bootstrap';
 import { FiActivity, FiDownload, FiRefreshCw } from 'react-icons/fi';
 
 import { HEALTH_STATUSES, type DatabaseStatusDto, type HealthStatus } from '@rms/shared-types';
 import { formatLocal } from '@rms/shared-utils';
 
+import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { LoadingState } from '@/components/common/LoadingState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useRemoteResource } from '@/hooks/use-remote-resource';
 import { useServices } from '@/hooks/use-services';
+import { formatBytes } from '@/utils/format';
 
 const STATUS_VARIANT: Readonly<Record<HealthStatus, string>> = {
   [HEALTH_STATUSES.HEALTHY]: 'success',
   [HEALTH_STATUSES.DEGRADED]: 'warning',
   [HEALTH_STATUSES.UNHEALTHY]: 'danger',
 };
-
-function formatBytes(bytes: number | null): string {
-  if (bytes === null) {
-    return 'unknown';
-  }
-  if (bytes < 1024) {
-    return `${String(bytes)} B`;
-  }
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let value = bytes / 1024;
-  let unitIndex = 0;
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-  return `${value.toFixed(1)} ${units[unitIndex] ?? 'KB'}`;
-}
 
 /**
  * Database diagnostics.
@@ -48,19 +35,11 @@ export function DatabaseStatusPage(): ReactElement {
   const backups = useRemoteResource(loadBackups);
 
   if (status.loading) {
-    return (
-      <div className="d-flex justify-content-center py-5">
-        <Spinner animation="border" role="status" aria-label="Checking the database" />
-      </div>
-    );
+    return <LoadingState label="Checking the database" />;
   }
 
   if (status.data === null) {
-    return (
-      <Alert variant="danger">
-        {status.errorMessage ?? 'The database status could not be read.'}
-      </Alert>
-    );
+    return <ErrorState message={status.errorMessage ?? 'The database status could not be read.'} />;
   }
 
   const report = status.data;
@@ -101,14 +80,10 @@ export function DatabaseStatusPage(): ReactElement {
       />
 
       {status.errorMessage !== null && (
-        <Alert variant="danger" dismissible onClose={status.clearError}>
-          {status.errorMessage}
-        </Alert>
+        <ErrorState message={status.errorMessage} onDismiss={status.clearError} />
       )}
       {backups.errorMessage !== null && (
-        <Alert variant="danger" dismissible onClose={backups.clearError}>
-          {backups.errorMessage}
-        </Alert>
+        <ErrorState message={backups.errorMessage} onDismiss={backups.clearError} />
       )}
 
       <Row className="g-4">
@@ -237,7 +212,9 @@ export function DatabaseStatusPage(): ReactElement {
             {backups.loading ? (
               <Card.Body className="text-muted small">Loading…</Card.Body>
             ) : backups.data === null || backups.data.backups.length === 0 ? (
-              <Card.Body className="text-muted small">No backups yet.</Card.Body>
+              <Card.Body>
+                <EmptyState message="No backups yet." />
+              </Card.Body>
             ) : (
               <Table borderless size="sm" className="mb-0">
                 <tbody>

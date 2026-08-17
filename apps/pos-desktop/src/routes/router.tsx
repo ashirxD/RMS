@@ -1,5 +1,6 @@
 import { createHashRouter, Navigate, type RouteObject } from 'react-router';
 
+import { RequireAuth } from '@/components/layout/RequireAuth';
 import { AppLayout } from '@/layouts/AppLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { RootLayout } from '@/layouts/RootLayout';
@@ -10,6 +11,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { MenuManagementPage } from '@/pages/MenuManagementPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { RestaurantSettingsPage } from '@/pages/RestaurantSettingsPage';
+import { TaxAndChargesPage } from '@/pages/TaxAndChargesPage';
 
 import { ROUTES } from './paths';
 
@@ -27,16 +29,43 @@ const routes: readonly RouteObject[] = [
         children: [{ path: ROUTES.LOGIN, element: <LoginPage /> }],
       },
 
-      // Operational area. A session guard wraps this branch once
-      // authentication lands, so protection is structural rather than
-      // repeated per route.
+      /*
+       * Operational area.
+       *
+       * Three nested pathless routes, each earning its place:
+       *
+       *   RequireAuth — outside the shell, so a signed-out operator is
+       *     redirected before the chrome renders instead of seeing it flash.
+       *     Inert until `AUTH_ENABLED` is turned on.
+       *
+       *   AppLayout — the chrome itself.
+       *
+       *   The innermost, error-only route — this is the one that is easy to get
+       *     wrong. An `errorElement` renders in place of *its own* route's
+       *     element, so putting it on the `AppLayout` route would replace the
+       *     entire shell on any page error, which is the behaviour being fixed.
+       *     Placed one level down, it renders inside `AppLayout`'s `<Outlet>`:
+       *     a page that throws loses the page, and the operator keeps the
+       *     navigation to get somewhere else.
+       */
       {
-        element: <AppLayout />,
+        element: <RequireAuth />,
         children: [
-          { path: ROUTES.DASHBOARD, element: <DashboardPage /> },
-          { path: ROUTES.SETTINGS, element: <RestaurantSettingsPage /> },
-          { path: ROUTES.MENU, element: <MenuManagementPage /> },
-          { path: ROUTES.DATABASE, element: <DatabaseStatusPage /> },
+          {
+            element: <AppLayout />,
+            children: [
+              {
+                errorElement: <ErrorPage />,
+                children: [
+                  { path: ROUTES.DASHBOARD, element: <DashboardPage /> },
+                  { path: ROUTES.SETTINGS, element: <RestaurantSettingsPage /> },
+                  { path: ROUTES.SETTINGS_TAX_AND_CHARGES, element: <TaxAndChargesPage /> },
+                  { path: ROUTES.MENU, element: <MenuManagementPage /> },
+                  { path: ROUTES.DATABASE, element: <DatabaseStatusPage /> },
+                ],
+              },
+            ],
+          },
         ],
       },
 

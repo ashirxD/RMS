@@ -1,17 +1,20 @@
 import { useCallback, useState, type ReactElement, type SyntheticEvent } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { FiSave } from 'react-icons/fi';
 
-import {
-  RATE_SCALE_PPM,
-  type RestaurantSettingsDto,
-  type SettingsSnapshotDto,
-  type UpdateRestaurantSettingsInput,
+import type {
+  RestaurantSettingsDto,
+  SettingsSnapshotDto,
+  UpdateRestaurantSettingsInput,
 } from '@rms/shared-types';
 
+import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { LoadingState } from '@/components/common/LoadingState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useServices } from '@/hooks/use-services';
 import { useRemoteResource } from '@/hooks/use-remote-resource';
+import { formatRatePpm } from '@/utils/format';
 
 type FormState = UpdateRestaurantSettingsInput;
 
@@ -19,12 +22,6 @@ type FormState = UpdateRestaurantSettingsInput;
 function toFormState(restaurant: RestaurantSettingsDto): FormState {
   const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...editable } = restaurant;
   return editable;
-}
-
-/** Percentage for display. 88_750 ppm renders as "8.875%". */
-function formatRate(ratePpm: number): string {
-  const percent = ratePpm / (RATE_SCALE_PPM / 100);
-  return `${percent.toFixed(3).replace(/\.?0+$/, '')}%`;
 }
 
 /**
@@ -75,18 +72,14 @@ export function RestaurantSettingsPage(): ReactElement {
   }
 
   if (resource.loading) {
-    return (
-      <div className="d-flex justify-content-center py-5">
-        <Spinner animation="border" role="status" aria-label="Loading settings" />
-      </div>
-    );
+    return <LoadingState label="Loading settings" />;
   }
 
   if (resource.data === null || form === null) {
     return (
-      <Alert variant="danger">
-        {resource.errorMessage ?? 'Settings could not be loaded from the local database.'}
-      </Alert>
+      <ErrorState
+        message={resource.errorMessage ?? 'Settings could not be loaded from the local database.'}
+      />
     );
   }
 
@@ -100,9 +93,7 @@ export function RestaurantSettingsPage(): ReactElement {
       />
 
       {resource.errorMessage !== null && (
-        <Alert variant="danger" dismissible onClose={resource.clearError}>
-          {resource.errorMessage}
-        </Alert>
+        <ErrorState message={resource.errorMessage} onDismiss={resource.clearError} />
       )}
       {saved && (
         <Alert
@@ -317,6 +308,13 @@ export function RestaurantSettingsPage(): ReactElement {
                   </tr>
                 </thead>
                 <tbody>
+                  {taxes.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="py-3">
+                        <EmptyState message="No tax rates are configured." />
+                      </td>
+                    </tr>
+                  )}
                   {taxes.map((tax) => (
                     <tr key={tax.id}>
                       <td>
@@ -327,7 +325,7 @@ export function RestaurantSettingsPage(): ReactElement {
                           </Badge>
                         )}
                       </td>
-                      <td>{formatRate(tax.ratePpm)}</td>
+                      <td>{formatRatePpm(tax.ratePpm)}</td>
                       <td>{tax.isInclusive ? 'Inclusive' : 'On top'}</td>
                     </tr>
                   ))}
@@ -351,6 +349,13 @@ export function RestaurantSettingsPage(): ReactElement {
                   </tr>
                 </thead>
                 <tbody>
+                  {serviceCharges.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="py-3">
+                        <EmptyState message="No service charges are configured." />
+                      </td>
+                    </tr>
+                  )}
                   {serviceCharges.map((charge) => (
                     <tr key={charge.id}>
                       <td>
@@ -361,7 +366,7 @@ export function RestaurantSettingsPage(): ReactElement {
                           </Badge>
                         )}
                       </td>
-                      <td>{formatRate(charge.ratePpm)}</td>
+                      <td>{formatRatePpm(charge.ratePpm)}</td>
                       <td>{charge.scope.replace('_', ' ')}</td>
                     </tr>
                   ))}
