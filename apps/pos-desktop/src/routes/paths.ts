@@ -13,7 +13,12 @@ export const ROUTES = {
   /** Tax rates and service charges. A sibling of `/settings`, not a child —
    *  `RestaurantSettingsPage` renders no `<Outlet>`, so nesting would not show. */
   SETTINGS_TAX_AND_CHARGES: '/settings/tax-and-charges',
+  /** Operational POS preferences. A sibling of `/settings` for the same reason
+   *  as tax and charges — `RestaurantSettingsPage` renders no `<Outlet>`. */
+  SETTINGS_SYSTEM: '/settings/system',
   MENU: '/menu',
+  USERS: '/users',
+  PRINTERS: '/printers',
   DATABASE: '/database',
 } as const;
 

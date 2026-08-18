@@ -10,8 +10,11 @@ import { ErrorPage } from '@/pages/ErrorPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { MenuManagementPage } from '@/pages/MenuManagementPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { PrinterManagementPage } from '@/pages/PrinterManagementPage';
 import { RestaurantSettingsPage } from '@/pages/RestaurantSettingsPage';
+import { SystemSettingsPage } from '@/pages/SystemSettingsPage';
 import { TaxAndChargesPage } from '@/pages/TaxAndChargesPage';
+import { UserManagementPage } from '@/pages/UserManagementPage';
 
 import { ROUTES } from './paths';
 
@@ -61,6 +64,9 @@ const routes: readonly RouteObject[] = [
                   { path: ROUTES.SETTINGS, element: <RestaurantSettingsPage /> },
                   { path: ROUTES.SETTINGS_TAX_AND_CHARGES, element: <TaxAndChargesPage /> },
                   { path: ROUTES.MENU, element: <MenuManagementPage /> },
+                  { path: ROUTES.SETTINGS_SYSTEM, element: <SystemSettingsPage /> },
+                  { path: ROUTES.PRINTERS, element: <PrinterManagementPage /> },
+                  { path: ROUTES.USERS, element: <UserManagementPage /> },
                   { path: ROUTES.DATABASE, element: <DatabaseStatusPage /> },
                 ],
               },

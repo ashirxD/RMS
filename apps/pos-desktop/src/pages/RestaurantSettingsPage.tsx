@@ -135,16 +135,56 @@ export function RestaurantSettingsPage(): ReactElement {
                     }}
                   />
                 </Form.Group>
-                <Form.Group className="mb-3" controlId="taxRegistrationNumber">
-                  <Form.Label>Tax registration number</Form.Label>
+                <Form.Group className="mb-3" controlId="branchName">
+                  <Form.Label>Branch name</Form.Label>
                   <Form.Control
-                    value={text('taxRegistrationNumber')}
+                    value={text('branchName')}
                     onChange={(event) => {
-                      update('taxRegistrationNumber', event.currentTarget.value);
+                      update('branchName', event.currentTarget.value);
                     }}
                   />
-                  <Form.Text className="text-muted">Printed on every receipt.</Form.Text>
+                  <Form.Text className="text-muted">
+                    Optional. This schema holds one till per branch; the name distinguishes them on
+                    a receipt.
+                  </Form.Text>
                 </Form.Group>
+                <Row>
+                  <Col sm={6}>
+                    <Form.Group className="mb-3" controlId="taxRegistrationNumber">
+                      <Form.Label>Tax registration number</Form.Label>
+                      <Form.Control
+                        value={text('taxRegistrationNumber')}
+                        onChange={(event) => {
+                          update('taxRegistrationNumber', event.currentTarget.value);
+                        }}
+                      />
+                      <Form.Text className="text-muted">Printed on every receipt.</Form.Text>
+                    </Form.Group>
+                  </Col>
+                  <Col sm={6}>
+                    <Form.Group className="mb-3" controlId="ntn">
+                      <Form.Label>NTN</Form.Label>
+                      <Form.Control
+                        value={text('ntn')}
+                        onChange={(event) => {
+                          update('ntn', event.currentTarget.value);
+                        }}
+                      />
+                      <Form.Text className="text-muted">
+                        National Tax Number, kept separate from the tax registration number.
+                      </Form.Text>
+                    </Form.Group>
+                  </Col>
+                </Row>
+                <Form.Check
+                  type="switch"
+                  id="restaurantIsActive"
+                  label="This business is currently trading"
+                  checked={form.isActive ?? true}
+                  onChange={(event) => {
+                    update('isActive', event.currentTarget.checked);
+                  }}
+                />
               </Card.Body>
             </Card>
 
@@ -217,6 +257,31 @@ export function RestaurantSettingsPage(): ReactElement {
                           update('email', event.currentTarget.value);
                         }}
                       />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                <Row>
+                  <Col sm={6}>
+                    <Form.Group className="mb-3" controlId="whatsappNumber">
+                      <Form.Label>WhatsApp number</Form.Label>
+                      <Form.Control
+                        value={text('whatsappNumber')}
+                        onChange={(event) => {
+                          update('whatsappNumber', event.currentTarget.value);
+                        }}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col sm={6}>
+                    <Form.Group className="mb-3" controlId="countryCode">
+                      <Form.Label>Country code</Form.Label>
+                      <Form.Control
+                        value={text('countryCode')}
+                        onChange={(event) => {
+                          update('countryCode', event.currentTarget.value);
+                        }}
+                      />
+                      <Form.Text className="text-muted">ISO 3166-1, e.g. PK.</Form.Text>
                     </Form.Group>
                   </Col>
                 </Row>

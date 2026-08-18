@@ -9,6 +9,8 @@ import {
   FiPercent,
   FiPrinter,
   FiSettings,
+  FiSliders,
+  FiUsers,
 } from 'react-icons/fi';
 import { NavLink } from 'react-router';
 
@@ -49,6 +51,24 @@ const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     to: ROUTES.SETTINGS_TAX_AND_CHARGES,
     icon: FiPercent,
     permission: PERMISSIONS.SETTINGS_MANAGE,
+  },
+  {
+    label: 'System',
+    to: ROUTES.SETTINGS_SYSTEM,
+    icon: FiSliders,
+    permission: PERMISSIONS.SETTINGS_MANAGE,
+  },
+  {
+    label: 'Printers',
+    to: ROUTES.PRINTERS,
+    icon: FiPrinter,
+    permission: PERMISSIONS.SETTINGS_MANAGE,
+  },
+  {
+    label: 'Staff',
+    to: ROUTES.USERS,
+    icon: FiUsers,
+    permission: PERMISSIONS.USER_MANAGE,
   },
   {
     label: 'Database',
